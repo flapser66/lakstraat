@@ -3437,7 +3437,8 @@ function vrdBlank(){return {id:null,naam:"",keys:[],kleur:"alle",per:10,min:"",t
 function vrdOpen(id){if(vrdDirty)return vraagOpslaan("voorraad",()=>vrdOpen(id));const x=vrdRows.find(r=>r.id===id);
   vrdEdit=x?{...x,keys:x.eigen?[]:vrdN(x).keys,min:vrdN(x).min,per:vrdN(x).per,mutaties:undefined}:vrdBlank();vrdDel=false;vrdErr="";vrdMsg="";renderVoorraad();if(innerWidth<900)setTimeout(()=>{const f=$("#vrdForm");if(f)f.scrollIntoView({behavior:"smooth",block:"start"})},30)}
 const VRD_STD=()=>[
-  ["Primer Likapal AC-Walzisolierung wit",["primer"],"alle",{code:"20-124-900",info:"blik 25 kg"}],
+  ["Primer Likapal AC-Walzisolierung wit",["primer"],"wit",{code:"20-124-900",info:"blik 25 kg"}],
+  ["Primer Likapal AC-Walzisolierung zwart",["primer"],"zwart",{info:"blik 25 kg"}],
   ["Grondlak Likapal UV-Walzgrund wit",["grondlak"],"wit",{code:"31-124-910",info:"blik 30 kg"}],
   ["Grondlak Likapal UV-Walzgrund zwart",["grondlak"],"zwart",{code:"31-124-905",info:"blik 30 kg"}],
   ["Deklak Likapal UV-Decklack RAL 9010",["deklak"],"wit",{code:"33-124-9010-1",info:"blik 30 kg"}],
@@ -3455,7 +3456,8 @@ async function vrdEtiketten(){if(vrdEtBezig)return;vrdEtBezig=true;
   try{for(const r of vrdRows){if(r.etiketV===1)continue;
     const st=VRD_STD().find(([n,k,kl,ex])=>ex&&ex.eigen?(r.eigen&&ex.code&&(r.code===ex.code||/verharder/i.test(r.naam||""))):(!r.eigen&&vrdN(r).keys.join()===k.join()&&(kl==="alle"||(r.kleur||"alle")===kl||(kl==="wit"&&k[0]==="grondlak"&&(r.kleur||"alle")==="alle"))));
     const v={etiketV:1};if(st&&st[3]){const [n,k,kl,ex]=st;v.naam=n;if(ex&&ex.code)v.code=ex.code;if(ex&&ex.info)v.info=ex.info;if(k[0]==="grondlak")v.kleur=kl}
-    r.etiketV=1;await vrdBewaar(r,v)}}catch(e){}
+    r.etiketV=1;await vrdBewaar(r,v)}
+    for(const r of vrdRows){if(!r.eigen&&r.primerV!==1&&vrdN(r).keys.join()==="primer"&&(r.kleur||"alle")==="alle"){r.primerV=1;r.kleur="wit";await vrdBewaar(r,{kleur:"wit",primerV:1})}}}catch(e){}
   vrdEtBezig=false;if(tab==="voorraad"&&!vrdDirty)renderVoorraad();syncEigenMats()}
 const vrdHeeftStd=([n,k,kl,ex])=>vrdRows.some(r=>ex&&ex.eigen?(r.eigen&&(r.naam===n||(ex.code&&r.code===ex.code))):(!r.eigen&&vrdN(r).keys.join()===k.join()&&(kl==="alle"||(r.kleur||"alle")===kl)));
 const vrdOntbreekt=()=>VRD_STD().filter(x=>!vrdHeeftStd(x));
@@ -3718,7 +3720,7 @@ function renderMatSheet(){
           <input id="mat-${k}" data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(fmt(r[k]))}" placeholder="0" aria-label="${naam}">
           <button type="button" data-step="1" data-k="${k}" aria-label="${naam} meer">+</button></div>`;
   const lakKaart=m=>`<div class="mat-card lak">
-      <div class="mat-nm"><b>${esc(m.naam)}</b><span>${esc(m.sub)}</span></div>
+      <div class="mat-nm"><b>${esc(m.k==="primer"&&(r.lak||matLak(r))?m.naam+" "+(r.lak||matLak(r)):m.naam)}</b><span>${esc(m.k==="primer"&&!(r.lak||matLak(r))?m.sub+" · kies de lak voor wit of zwart":m.sub)}</span></div>
       <div class="mc-head"><span>Chargenummer</span><span>Blikken gebruikt</span></div>
       <div class="mc-row"><span class="mc-lbl">Charge 1</span><div class="inp"><input id="mch-${m.k}" data-ch="${m.k}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(r.charge?.[m.k]||"")}" placeholder="chargenummer" aria-label="${esc(m.naam)} charge 1"></div>${stp(m.k,esc(m.naam)+" blikken van charge 1","")}</div>
       <div class="mc-row"><span class="mc-lbl">Charge 2</span><div class="inp"><input id="mch-${m.k}2" data-ch="${m.k}2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(r.charge?.[m.k+"2"]||"")}" placeholder="nieuwe charge" aria-label="${esc(m.naam)} charge 2"></div>${stp(m.k+"B",esc(m.naam)+" blikken van charge 2","eind")}</div>
@@ -3779,7 +3781,7 @@ ${MATS.some(m=>m.groep==="eigen")?`    <div class="section"><h3>Overig</h3><div 
 }
 async function saveMat(){const vrdVoor=vrdLaagIds();
   const r=matDraft;if(!r.datum){matErr="Vul een datum in.";return renderMatSheet()}
-  if(r.soort!=="afschuren"&&!(r.lak||matLak(r))&&["grondlak","deklak"].some(k=>matTot(r,k)>0)){matErr="Kies witte of zwarte lak, dan gaan de blikken van de juiste voorraad af.";return renderMatSheet()}
+  if(r.soort!=="afschuren"&&!(r.lak||matLak(r))&&["primer","grondlak","deklak"].some(k=>matTot(r,k)>0)){matErr="Kies witte of zwarte lak, dan gaan de blikken van de juiste voorraad af.";return renderMatSheet()}
   matSaving=true;matErr="";renderMatSheet();
   try{const ch=chObj(r.charge,true);
     const oudM=r.id&&matRows.find(x=>x.id===r.id);const rec={aangemaakt:(oudM&&(oudM.aangemaakt||oudM.bijgewerkt))||Date.now(),soort:r.soort==="afschuren"?"afschuren":"normaal",datum:r.datum,lak:r.soort==="afschuren"?null:(r.lak||matLak(r)),opmerking:(r.opmerking||"").trim(),charge:ch,bijgewerkt:Date.now()};MATS.forEach(m=>rec[m.k]=r[m.k]??null);LAK_K.forEach(k=>rec[k+"B"]=r[k+"B"]??null);
