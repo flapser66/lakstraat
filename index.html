@@ -923,6 +923,7 @@ html.groot{zoom:1.18}html.groot .stepper button{min-width:56px}
 .meter{display:inline-block;width:46px;height:26px;vertical-align:middle;margin-left:6px}.meter svg{width:100%;height:100%;overflow:visible}
 .meter path{fill:none;stroke-width:4;stroke-linecap:round}.m-boog{stroke:color-mix(in srgb,var(--line) 90%,transparent)}.m-min{stroke:#e08a00}.m-plus{stroke:#1A6AD0}
 .m-naald{transform-origin:30px 30px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}.m-naald path{stroke:var(--fg);stroke-width:2.4}.m-naald circle{fill:var(--fg)}
+.kr-mailed{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:600;color:#1d7a3e;background:#e3f4e8;border-radius:99px;padding:1px 8px;white-space:nowrap}.kr-nietmail{display:inline-block;margin-left:6px;font-size:11.5px;color:#b45309;background:#fdf1e2;border-radius:99px;padding:1px 8px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -3336,8 +3337,8 @@ function renderKras(){
     <div class="grp">${krErr?`<span class="err">${esc(krErr)}</span>`:""}${!isNew&&!krDirty?`<button class="btn" type="button" id="krMailBtn">Versturen per e-mail</button>`:""}<button class="btn primary" type="button" id="krSave" ${krSaving||!krDirty?"disabled":""}>Opslaan</button></div>
   </div>
 `:""}
-  <div class="section"><h3>Uitslagen</h3>${rows.length?`<div class="kr-selbar"><button type="button" class="linkbtn" id="krSelAll">${krSel.size===rows.length?"Niets selecteren":"Alles selecteren"}</button><span>${krSel.size} geselecteerd</span><button type="button" class="btn primary" id="krSelMail" ${krSel.size?"":"disabled"}>Geselecteerde mailen${krSel.size?" ("+krSel.size+")":""}</button></div>`:""}<ul class="kr-lijst">${rows.length?rows.map(x=>`<li class="kr-li"><label class="kr-chk" aria-label="Selecteer krastest ${esc(shortDate(x.datum))}"><input type="checkbox" data-ksel="${esc(x.id)}"${krSel.has(x.id)?" checked":""}></label><button type="button" data-kid="${esc(x.id)}" aria-current="${x.id===r.id}">
-    <span class="kr-d"><b>${esc(shortDate(x.datum))}</b> ${lakBadge(x.lak)}${doorTxt(x)}</span>
+  <div class="section"><h3>Uitslagen</h3>${rows.length?`<div class="kr-selbar"><button type="button" class="linkbtn" id="krSelAll">${krSel.size===rows.length?"Niets selecteren":"Alles selecteren"}</button>${rows.some(x=>!x.gemaild)?`<button type="button" class="linkbtn" id="krSelNiet">Niet-gemailde selecteren (${rows.filter(x=>!x.gemaild).length})</button>`:""}<span>${krSel.size} geselecteerd</span><button type="button" class="btn primary" id="krSelMail" ${krSel.size?"":"disabled"}>Geselecteerde mailen${krSel.size?" ("+krSel.size+")":""}</button></div>`:""}<ul class="kr-lijst">${rows.length?rows.map(x=>`<li class="kr-li"><label class="kr-chk" aria-label="Selecteer krastest ${esc(shortDate(x.datum))}"><input type="checkbox" data-ksel="${esc(x.id)}"${krSel.has(x.id)?" checked":""}></label><button type="button" data-kid="${esc(x.id)}" aria-current="${x.id===r.id}">
+    <span class="kr-d"><b>${esc(shortDate(x.datum))}</b> ${lakBadge(x.lak)}${x.gemaild?`<span class="kr-mailed" title="Gemaild naar ${esc(x.gemaildAan||"")}">✉ gemaild ${esc(shortDate(new Date(x.gemaild).toISOString().slice(0,10)))}</span>`:`<span class="kr-nietmail">nog niet gemaild</span>`}${doorTxt(x)}</span>
     <span class="kr-s">${esc(krScoreTxt(krKlasse(x))||"–")}</span>
     <span class="kr-g ${x.geslaagd===true?"ja":x.geslaagd===false?"nee":""}">${x.geslaagd===true?"Geslaagd":x.geslaagd===false?"Niet geslaagd":"–"}</span>
     <span class="kr-p">${(x.fotos||[]).length?`<span title="foto's">📷${x.fotos.length}</span>`:""}<b>${esc(x.initialen||"")}</b>${x.handtekening?`<img src="${x.handtekening}" alt="handtekening">`:""}</span></button></li>`).join(""):`<li class="empty">${krLoaded?"Nog geen krastesten ingevuld.":"Laden…"}</li>`}</ul></div>
@@ -3372,6 +3373,7 @@ function renderKras(){
   el.querySelectorAll("[data-kid]").forEach(b=>b.onclick=()=>krOpen(b.dataset.kid));
   el.querySelectorAll("[data-ksel]").forEach(c=>c.onchange=()=>{c.checked?krSel.add(c.dataset.ksel):krSel.delete(c.dataset.ksel);renderKras()});
   {const sa=$("#krSelAll");if(sa)sa.onclick=()=>{if(krSel.size===rows.length)krSel.clear();else rows.forEach(x=>krSel.add(x.id));renderKras()};
+   const sn=$("#krSelNiet");if(sn)sn.onclick=()=>{krSel.clear();rows.filter(x=>!x.gemaild).forEach(x=>krSel.add(x.id));renderKras()};
    const sm=$("#krSelMail");if(sm)sm.onclick=()=>krMaandMail(today().slice(0,7),sm,false,[...krSel].filter(id=>krasRows.some(k=>k.id===id)))}
   $("#krWerk").onclick=krWerkwijze;{const fm=$("#krFormMail");fm.onclick=()=>krMaandMail((krEdit&&krEdit.datum||today()).slice(0,7),fm)}$("#krForm2").onclick=()=>{krFormMaand=(krEdit&&krEdit.datum||today()).slice(0,7);krFormulier()};
   const tip=$("#krTipDoc");if(tip)tip.onclick=krWerkwijze;
@@ -3414,6 +3416,7 @@ const KR_PDF={kop:"Krastest",l1:"Uitslag",l2:null,rij1:"Lak",rij3:""};
 function krUitslag(r){const k=krKlasse(r),x=KR_SCORE.find(q=>q[0]===k);
   return [`SKH-klasse: ${k??"–"}${x?" ("+x[1]+")":""}`,x?x[2]:"",`Krastest geslaagd: ${r.geslaagd===true?"Ja":r.geslaagd===false?"Nee":"–"}`,"","Bepaling volgens SKH-publicatie 05-01 (dubbele kruissnede)."].filter((l,i)=>l||i===3).join("\n")}
 function krTekst(r){return `Krastest lakstraat ${longDate(r.datum)}${r.lak?" · "+LAKKEN[r.lak]:""}\n\n${krUitslag(r)}${r.initialen?"\n\nParaaf: "+r.initialen:""}\n\nVerstuurd vanuit het Lakstraat Logboek.`}
+async function krGemaild(lijst,aan){const nu=Date.now();window._geenDoor=1;for(const x of lijst){if(!x||!x.id)continue;try{await db.collection("instellingen").doc(x.id).update({gemaild:nu,gemaildAan:aan});const k=krasRows.find(y=>y.id===x.id);if(k){k.gemaild=nu;k.gemaildAan=aan}}catch(e){}}window._geenDoor=0;krSel.clear();setTimeout(()=>{if(tab==="krastest"&&!krDirty)renderKras()},1500)}
 async function krVerstuur(r,knop,bevestigd){const aan=krMail();if(!aan){krErr="Stel eerst een e-mailadres in.";return renderKras()}
   const onderwerp=`Krastest ${longDate(r.datum)}${r.lak?" ("+r.lak+")":""}`;
   if(!navigator.onLine){location.href=`mailto:${encodeURIComponent(aan)}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(krTekst(r))}`;return}
@@ -3424,7 +3427,7 @@ async function krVerstuur(r,knop,bevestigd){const aan=krMail();if(!aan){krErr="S
     const bytes=await maakStoringPdf({titel:"Krastest "+longDate(r.datum),onderdeel:r.lak?LAKKEN[r.lak]:"",datum:r.datum,oorzaak:krUitslag(r),trefwoorden:"",paraaf:r.initialen||r.handtekening?{ini:r.initialen||"",sig:await sigJpg(r.handtekening)}:null},fotos,KR_PDF);
     knop.textContent="Verzenden…";const res=await msVerstuur(null,bytes.length>3000000?null:bytes,`Krastest ${r.datum}.pdf`,onderwerp,krTekst(r),token,aan);
     if(res==="login"){knop.textContent="Aanmelden bij Microsoft…";return msLogin(null)}
-    knop.textContent="✓ Verstuurd naar "+aan}
+    knop.textContent="✓ Verstuurd naar "+aan;krGemaild([r],aan)}
   catch(e){knop.disabled=false;knop.textContent="Mislukt: tik om via mail-app te sturen";knop.onclick=()=>{location.href=`mailto:${encodeURIComponent(aan)}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(krTekst(r))}`}}}
 let krSel=new Set();
 const krKies=(mk,ids)=>krasRows.filter(r=>ids?ids.includes(r.id):(r.datum||"").slice(0,7)===mk).sort((a,b)=>(a.datum||"").localeCompare(b.datum||"")||(a.aangemaakt||0)-(b.aangemaakt||0));
@@ -3491,7 +3494,7 @@ async function krMaandMail(mk,knop,bevestigd,ids){const aan=krMail();if(!aan){kn
     const nF=krKies(mk,ids).reduce((t,r)=>t+(r.fotos||[]).length,0);
     if(formPdf&&formPdf.length>3000000){knop.disabled=false;knop.textContent="PDF te groot voor één mail: kies minder tests";return}
     const tekst2=tekst+(formPdf?`\n\nIn de bijlage: het ingevulde krastestformulier als PDF${nF?` met ${nF} foto${nF===1?"":"'s"} van de tests erin (met datum en tijd in beeld)`:""}.`:"");
-    knop.textContent="Verzenden…";const res=await msVerstuur(null,formPdf,`Krastest formulier ${krPeriode(mk,ids).replace(/[\\/:*?"<>|]/g,"-")}.pdf`,onderwerp,tekst2,token,aan);if(res==="login")return msLogin(null);knop.textContent="✓ Verstuurd naar "+aan}
+    knop.textContent="Verzenden…";const res=await msVerstuur(null,formPdf,`Krastest formulier ${krPeriode(mk,ids).replace(/[\\/:*?"<>|]/g,"-")}.pdf`,onderwerp,tekst2,token,aan);if(res==="login")return msLogin(null);knop.textContent="✓ Verstuurd naar "+aan;krGemaild(krKies(mk,ids),aan)}
   catch(e){knop.disabled=false;knop.textContent="Mislukt: tik om via mail-app te sturen";knop.onclick=()=>{location.href=`mailto:${encodeURIComponent(aan)}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(tekst)}`}}}
 async function saveKras(){const r=krEdit;
   krErr=!r.datum?"Vul een datum in.":r.score==null?"Kies een klasse.":r.geslaagd==null?"Kies of de krastest geslaagd is.":!r.initialen.trim()?"Vul je initialen in.":!r.handtekening?"Zet je handtekening.":"";
@@ -4118,7 +4121,7 @@ else{
     if(DR&&!DR._lak){DR._lak=1;const oSet=DR.set,oUpd=DR.update,oDel=DR.delete;
       const wie=()=>((firebase.auth().currentUser||{}).email||"");const tel=ref=>!/^(foto_|doc_|vrdinst|krmail|vrdmail|backup)/.test(ref.id)&&!(ref.parent&&ref.parent.id==="leden");
       DR.set=function(d,o){if(d&&typeof d==="object"&&!Array.isArray(d)&&tel(this)&&!window._herstel)d={...d,door:wie(),doorT:Date.now()};return oSet.call(this,d,o)};
-      DR.update=function(d,...r){if(d&&typeof d==="object"&&tel(this))d={...d,door:wie(),doorT:Date.now()};return oUpd.call(this,d,...r)};
+      DR.update=function(d,...r){if(d&&typeof d==="object"&&tel(this)&&!window._geenDoor)d={...d,door:wie(),doorT:Date.now()};return oUpd.call(this,d,...r)};
       DR.delete=async function(){let oud=null;try{if(!window._stilWeg&&!/^foto_/.test(this.id)){const sn=await this.get();if(sn.exists)oud=sn.data()}}catch(e){}
         const r=await oDel.call(this);if(oud){const ref=this;toast("Verwijderd","Ongedaan maken",async()=>{window._herstel=1;try{await oSet.call(ref,oud);toast("Teruggezet")}catch(e){}window._herstel=0},6000)}return r}}}catch(e){}
   db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
