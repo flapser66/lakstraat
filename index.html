@@ -1418,7 +1418,10 @@ ${BEOORDELINGEN.map(b=>beoordelingHtml(b)).join("")}
     const v=Math.round((cur+Number(b.dataset.step)*stepFor(cur))*100)/100;
     setVal(id,f,v,inp.dataset.naam); inp.value=fmt(v); touch(); updateDelta(id);
   });
-  function updateDelta(id){
+  function zetMeter(na,d,sch,wat){let m=na.nextElementSibling&&na.nextElementSibling.classList.contains("meter")?na.nextElementSibling:null;
+    if(!m){m=document.createElement("span");m.className="meter";m.setAttribute("aria-hidden","true");m.innerHTML='<svg viewBox="0 0 60 34"><path d="M6 30a24 24 0 0 1 48 0" class="m-boog"/><path d="M6 30a24 24 0 0 1 12-20.8" class="m-min"/><path d="M42 9.2A24 24 0 0 1 54 30" class="m-plus"/><g class="m-naald"><path d="M30 30 30 10"/><circle cx="30" cy="30" r="3"/></g></svg>';na.after(m)}
+    const hoek=Math.max(-1,Math.min(1,d/sch))*75;m.querySelector(".m-naald").style.transform=`rotate(${hoek}deg)`;m.title=`${d>0?"+":""}${fmt(d)} ${wat}`}
+function updateDelta(id){
     const card=el.querySelector(`[data-card="${CSS.escape(id)}"]`); if(!card)return;
     const w=draft.walsen[id]||{};
     const pw=prevW[id]||{};
@@ -1427,13 +1430,11 @@ ${BEOORDELINGEN.map(b=>beoordelingHtml(b)).join("")}
       const p=pw[bf], v=w[bf], e=w[ef];
       if(prev&&p!=null){const chg=v!=null&&Math.abs(v-p)>1e-9;
         bs.className="delta"+(chg?" chg":""); bs.textContent=`vorige: ${fmt(p)}${chg?` · ${v>p?"+":"−"}${fmt(Math.abs(v-p))}`:""}`;
-        if(v!=null){let m=bs.nextElementSibling&&bs.nextElementSibling.classList.contains("meter")?bs.nextElementSibling:null;
-          if(!m){m=document.createElement("span");m.className="meter";m.setAttribute("aria-hidden","true");m.innerHTML='<svg viewBox="0 0 60 34"><path d="M6 30a24 24 0 0 1 48 0" class="m-boog"/><path d="M6 30a24 24 0 0 1 12-20.8" class="m-min"/><path d="M42 9.2A24 24 0 0 1 54 30" class="m-plus"/><g class="m-naald"><path d="M30 30 30 10"/><circle cx="30" cy="30" r="3"/></g></svg>';bs.after(m)}
-          const sch=bf==="stand"?10:2,hoek=Math.max(-1,Math.min(1,(v-p)/sch))*75;m.querySelector(".m-naald").style.transform=`rotate(${hoek}deg)`;m.title=`${v>p?"+":""}${fmt(v-p)} t.o.v. vorige`}
+        if(v!=null)zetMeter(bs,v-p,bf==="stand"?10:2,"t.o.v. vorige");
       } else bs.innerHTML="&nbsp;";
       if(v!=null&&e!=null){const d=e-v;const chg=Math.abs(d)>1e-9;
-        be.className="delta"+(chg?" chg":""); be.textContent=chg?`t.o.v. begin: ${d>0?"+":"−"}${fmt(Math.abs(d))}`:"gelijk aan begin";
-      } else be.innerHTML="&nbsp;";
+        be.className="delta"+(chg?" chg":""); be.textContent=chg?`t.o.v. begin: ${d>0?"+":"−"}${fmt(Math.abs(d))}`:"gelijk aan begin";zetMeter(be,d,bf==="stand"?10:2,"t.o.v. begin");
+      } else {be.innerHTML="&nbsp;";const om=be.nextElementSibling;if(om&&om.classList.contains("meter"))om.remove()}
     }
   }
   Object.keys(draft.walsen).concat(walsen.map(w=>w.id)).forEach(updateDelta);
