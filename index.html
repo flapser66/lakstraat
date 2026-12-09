@@ -28,7 +28,7 @@
   --warn:#9A5B00; --warn-soft:#FBEBD0; --danger:#B3261E; --danger-soft:#F9DEDC;
   --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --f-mono:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-code:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0F141B; --panel:#171E28; --sunk:#0B1016; --line:#2A3544;
@@ -854,6 +854,12 @@ div.sheet.kr-sheet,div.sheet.vrd-sheet{background:var(--panel);border:1px solid 
 .pa-box .hint{font-family:var(--f-body)}.pa-box .st-zoek{display:flex;flex-direction:row;align-items:center;gap:6px;padding:4px 10px}.pa-box .st-zoek input{flex:1;padding:10px 4px;min-width:0}
 .vrd-los{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}.vrd-los h4{margin:0 0 8px;font-size:14px;font-family:var(--f-body)}.vrd-los .vrd-actie{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.vrd-los .inp{flex:1;min-width:180px}.vrd-los input{font-family:var(--f-body)}
 .vrd-st[data-vbes]{cursor:pointer}.vrd-st[data-vbes]:active{transform:scale(.96)}
+#updBalk{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:300;display:flex;flex-direction:column;align-items:center;gap:2px;background:#0E4C92;color:#fff;border:0;border-radius:14px;padding:10px 20px;font:inherit;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
+#updBalk span{font-size:12.5px;opacity:.85}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:300;background:#1f2937;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:min(92vw,460px);text-align:center;transition:.25s}
+#toast.zicht{opacity:1;transform:translate(-50%,0)}
+@media (min-width:1100px){#toast{bottom:28px}}
+body,input,button,select,textarea{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -1552,11 +1558,11 @@ function renderStart(){
     .map(d=>{const x=(d.walsen||[]).find(w=>w.id===grafWals);const v=x?(grafVeld==="stand"?(x.stand??null):(x.hoogte??null)):null;return v==null?null:{x:shortDate(d.datum),y:v,kleur:d.tevredenheid>=4?"#22a447":d.tevredenheid!=null&&d.tevredenheid<=2?"#d64545":"var(--accent)"}}).filter(Boolean).slice(-30);
   const trend=reeks.length>1?Math.round((reeks[reeks.length-1].y-reeks[0].y)*100)/100:null;
   const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[k]||""}</svg>`;
-  const krV=krasRows.filter(r=>r.datum===t),nBest=vrdRows.filter(r=>vrdLaag(r)&&!vrdBesteld(r)).length,lv=vandaag[vandaag.length-1];
+  const telOud=vrdRows.filter(r=>r.telDatum&&(new Date(t)-new Date(r.telDatum))/864e5>28),krV=krasRows.filter(r=>r.datum===t),nBest=vrdRows.filter(r=>vrdLaag(r)&&!vrdBesteld(r)).length,lv=vandaag[vandaag.length-1];
   const tegels=[
     lv?["ok","walsen",ic("walsen"),"Lakdag gestart",(lv.lak?lv.lak+" · ":"")+(lv.checklist?"checklist ✓":"bezig"),"dag:"+lv.id]:["wa","walsen",ic("walsen"),"Nog geen lakdag","tik om te starten","nieuw"],
     krV.length?["ok","krastest",ic("krastest"),"Krastest gedaan","klasse "+(krKlasse(krV[krV.length-1])??"–")+(krV[krV.length-1].geslaagd===false?" · NIET geslaagd":""),""]:["wa","krastest",ic("krastest"),"Krastest","nog niet gedaan",""],
-    nBest?["no","voorraad",ic("voorraad"),nBest+" bestellen",vrdRows.filter(r=>vrdLaag(r)&&!vrdBesteld(r)).map(r=>r.naam.split(" ").slice(0,2).join(" ")).slice(0,3).join(", "),""]:["ok","voorraad",ic("voorraad"),"Voorraad op peil",vrdRows.length?"niets te bestellen":"nog geen producten",""],
+    nBest?["no","voorraad",ic("voorraad"),nBest+" bestellen",vrdRows.filter(r=>vrdLaag(r)&&!vrdBesteld(r)).map(r=>r.naam.split(" ").slice(0,2).join(" ")).slice(0,3).join(", "),""]:telOud.length?["wa","voorraad",ic("voorraad"),telOud.length+" product"+(telOud.length===1?"":"en")+" tellen","langer dan 4 weken niet geteld",""]:["ok","voorraad",ic("voorraad"),"Voorraad op peil",vrdRows.length?"niets te bestellen":"nog geen producten",""],
     oS.length?["no","storingen",ic("storingen"),oS.length+" open storing"+(oS.length===1?"":"en"),"tik om te bekijken",""]:["ok","storingen",ic("storingen"),"Storingen","geen open",""]];
   el.innerHTML=`<div class="dash">
     <h2 class="todo-kop">Vandaag te doen</h2>
@@ -3410,7 +3416,7 @@ const VRD_EENH={stuks:["stuk","stuks"],rollen:["rol","rollen"],blikken:["blik","
 let vrdKiezen=false;
 const vrdEigenKey=id=>"x_"+String(id).replace(/^vrd_/,"");
 function syncEigenMats(){for(let i=MATS.length-1;i>=0;i--)if(MATS[i].groep==="eigen")MATS.splice(i,1);
-  vrdSorted().filter(it=>it.eigen&&it.opMat).forEach(it=>{const e=VRD_EENH[it.eenheid]||VRD_EENH.stuks;MATS.push({k:vrdEigenKey(it.id),naam:it.naam,sub:it.code?"art. "+it.code:"",eenheid:e[0],meer:e[1],stap:1,groep:"eigen"})});
+  vrdSorted().filter(it=>it.eigen&&it.opMat).forEach(it=>{const e=VRD_EENH[it.eenheid]||VRD_EENH.stuks;MATS.push({k:vrdEigenKey(it.id),naam:(it.naam||"").replace(/\s*Likapal\s*/i," ").replace(/\s+/g," ").trim(),sub:it.code?"art. "+it.code:"",eenheid:e[0],meer:e[1],stap:1,groep:"eigen"})});
   MATB=MATS.filter(m=>m.groep!=="afschuur");AFS=MATS.filter(m=>m.groep==="afschuur")}
 const VRD_KOPPEL=()=>[...MATS.filter(m=>m.groep==="lak"||m.groep==="verdunner").map(m=>({v:m.k,t:m.naam})),...VRD_KORRELS.map(g=>({v:"p"+g+",a"+g,t:"Schuurpapier P"+g+" (lakdag en afschuren)"}))];
 function vrdN(it){if(it.eigen){const e=VRD_EENH[it.eenheid]||VRD_EENH.stuks;return {keys:it.opMat&&it.id?[vrdEigenKey(it.id)]:[],schuur:false,eigen:true,per:1,min:+(it.min??0)||0,een:e[0],meer:e[1],sub:"eigen product"+(it.opMat?"":" · niet gekoppeld")}}
@@ -3487,7 +3493,7 @@ function renderVoorraad(){const el=$("#vrdView");const rows=vrdSorted(),r=vrdEdi
       <span class="vrd-n">${it.foto?`<img class="vrd-mini" data-vfoto="${esc(it.foto)}" alt="Foto ${esc(it.naam)}" src="${fotoCache[it.foto]||"data:image/gif;base64,R0lGODlhAQABAAAAACw="}">`:""}<b>${esc(it.naam)}</b>${it.code?`<span>art. ${esc(it.code)}</span>`:""}<span>${it.info?esc(it.info)+(!n.schuur&&!n.eigen&&it.kleur&&it.kleur!=="alle"?" · "+it.kleur:""):n.keys.length?esc(n.sub)+(!n.schuur&&it.kleur&&it.kleur!=="alle"?" · "+it.kleur:""):"niet gekoppeld"}</span></span>
       <span class="vrd-s"><b>${f1(s)}</b> ${vrdEenh(it,s)}${n.schuur?`<span>${Math.round(s*n.per)} stuks</span>`:""}</span>
       <span class="vrd-c">${(()=>{const bp=vrdBestelpunt(it),bd=vrdBestelDatum(it),w=vrdWekenOver(it);
-        if(!(bp>0))return "<i>minimum instellen</i>";
+        if(!(bp>0))return "<i>Nog geen verbruik bekend · tik om een minimum in te stellen</i>";
         const nog=w!=null?`Je hebt nog voor <b>${f1(w)} weken</b>`:`Bestel onder <b>${vrdTxt(it,bp)}</b>`;
         const op=laag?(vrdBesteld(it)?`<span class="vrd-bes">Besteld op ${esc(shortDate(it.besteldOp))}</span>`:`<span class="vrd-leeg">Bestel nu</span>`):bd?`<span>Bestel op <b>${esc(shortDate(bd))}</b></span>`:"";
         return nog+op})()}</span>
@@ -3508,7 +3514,7 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
       ${isNew?`<div class="field"><label for="vrd-tel">Huidige voorraad (${rn.schuur?"stuks":rn.meer})</label><div class="inp"><input id="vrd-tel" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(r.telAantal||"")}" placeholder="geteld aantal"></div></div>`:""}
     </div></div>
     <div class="foot"><div class="grp">${isNew?"":vrdDel?`<span class="confirm">Product verwijderen? <button class="btn danger-solid" type="button" id="vrdDelJa">Ja</button><button class="btn" type="button" id="vrdDelNee">Annuleren</button></span>`:`<button class="btn danger" type="button" id="vrdDelBtn">Verwijderen</button>`} <button class="btn" type="button" id="vrdSluit">Sluiten</button></div>
-      <div class="grp">${vrdErr?`<span class="err">${esc(vrdErr)}</span>`:""}<button class="btn primary" type="button" id="vrdSave" ${vrdSaving||!vrdDirty?"disabled":""}>Opslaan</button></div></div>
+      <div class="grp">${vrdErr&&!/^Vul het (getelde )?aantal in\./.test(vrdErr)?`<span class="err">${esc(vrdErr)}</span>`:""}<button class="btn primary" type="button" id="vrdSave" ${vrdSaving||!vrdDirty?"disabled":""}>Opslaan</button></div></div>
     ${orig?(()=>{const on=vrdN(orig),hist=(orig.mutaties||[]).filter(m=>vrdNaTel(orig,m.datum,m.t));return `<div class="section"><h3>Voorraad bijwerken</h3>${vrdMsg?`<p class="vrd-ok">${esc(vrdMsg)}</p>`:""}
       <div class="vrd-acties">
         <div class="vrd-actie"><label for="vrd-aant">Aantal</label><div class="inp"><input id="vrd-aant" type="number" inputmode="decimal" min="0" step="${on.schuur?1:0.5}" placeholder="aantal"></div>${on.schuur?`<select id="vrd-aant-e" class="vrd-e" aria-label="Eenheid"><option value="s">stuks</option><option value="b">bundels</option></select>`:`<span>${on.meer}</span>`}</div>
@@ -3673,6 +3679,8 @@ function matOpen(id){if(!matGuard(()=>matOpen(id)))return;matKiezen=false;const 
 function matNaarBlad(){if(innerWidth<900)setTimeout(()=>{const e=$("#matSheet");if(e)e.scrollIntoView({behavior:"smooth",block:"start"})},30)}
 function matNew(soort){if(!matGuard(()=>matNew(soort)))return;
   if(soort!=="normaal"&&soort!=="afschuren"){matSel=null;matDraft=null;matDirty=false;matErr="";matDel=false;matKiezen=true;renderMatList();renderMatSheet();matNaarBlad();return}
+  {const t=today(),ld=lakdagOp(t),ms=matRows.filter(x=>x.datum===t&&(x.soort==="afschuren")===(soort==="afschuren")&&(soort==="afschuren"||!ld||!ld.lak||matLak(x)===ld.lak));
+   if(ms.length===1){matKiezen=false;if(matWeergave!=="totaal")matWeergave=soort;matOpen(ms[0].id);toast("Er was al een blad voor vandaag, dat is geopend.");return}}
   matKiezen=false;if(matWeergave!=="totaal")matWeergave=soort;matNaarBlad();matSel="__new";matDraft=matBlank(soort);matDirty=true;matSaved=false;matErr="";matDel=false;renderMatList();renderMatSheet()}
 function matTotalen(maandKey,lak,soort){const t={};MATS.forEach(m=>t[m.k]=0);let n=0;
   matRows.filter(r=>(r.datum||"").slice(0,7)===maandKey&&(!lak||lak==="alle"||matLak(r)===lak)&&(!soort||(r.soort==="afschuren")===(soort==="afschuren"))).forEach(r=>{if(soort||r.soort!=="afschuren")n++;MATS.forEach(m=>t[m.k]+=matTot(r,m.k))});return {t,n}}
@@ -3724,7 +3732,7 @@ function renderMatSheet(){
     el.innerHTML=`<div class="blank"><strong>${matLoaded?"Kies een dag":"Laden…"}</strong><span>Selecteer een dag in de lijst, of vul een nieuw blad in.</span><button class="btn primary" type="button" id="matBlankNew">+ Materialen invullen</button></div>`;
     $("#matBlankNew").onclick=()=>matNew();return}
   const r=matDraft,isNew=!r.id,isAfs=r.soort==="afschuren";
-  const dubbel=matRows.some(x=>x.id!==r.id&&x.datum===r.datum&&(isAfs||matLak(x)===r.lak)&&(x.soort==="afschuren")===isAfs);
+  const dubbelR=matRows.find(x=>x.id!==r.id&&x.datum===r.datum&&(isAfs||matLak(x)===r.lak)&&(x.soort==="afschuren")===isAfs),dubbel=!!dubbelR;
   const stp=(k,naam,cls)=>`<div class="stepper ${cls}">
           <button type="button" data-step="-1" data-k="${k}" aria-label="${naam} minder">−</button>
           <input id="mat-${k}" data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(fmt(r[k]))}" placeholder="0" aria-label="${naam}">
@@ -3758,7 +3766,7 @@ function renderMatSheet(){
     <div class="section"><h3>${isAfs?"Datum":"Lakdag"}</h3>
       ${isAfs?"":`<div class="field lak-veld"><label>Gebruikte lak</label>${lakKeuze(r.lak,"mlak")}${!r.lak?'<span class="hint" style="color:var(--warn);font-family:var(--f-body)">Kies wit of zwart.</span>':lakdagOp(r.datum,r.lak)&&lakdagOp(r.datum,r.lak).lak===r.lak?'<span class="hint" style="font-family:var(--f-body)">Gelijk aan de lakdag van deze datum.</span>':""}</div>`}
       <div class="conds" style="grid-template-columns:minmax(0,260px)"><div class="field"><label for="mat-datum">Datum</label><div class="inp"><input id="mat-datum" type="date" value="${esc(r.datum)}" style="font-size:16px"></div>
-      ${dubbel?`<span class="hint" style="color:var(--warn);font-family:var(--f-body)">${isAfs?"Er is al een ander afschuurblad":"Er is al een ander materialenblad"} voor deze datum${isAfs?"":" en deze lak"}. Kijk in de lijst links of het dubbel is.</span>`:""}
+      ${dubbel?`<span class="hint" style="color:var(--warn);font-family:var(--f-body)">${isAfs?"Er is al een ander afschuurblad":"Er is al een ander materialenblad"} voor deze datum${isAfs?"":" en deze lak"}. <button type="button" class="linkbtn" id="matDubbelOpen">Dat blad openen</button></span>`:""}
       <span class="hint" style="font-family:var(--f-body)">${isAfs?"Vul alleen het schuurpapier in dat je gebruikt hebt bij het afschuren van deuren.":lakdagOp(r.datum,r.lak)?"Charges komen uit de lakdag van deze datum en lak. Pas je ze hier aan, dan wordt de lakdag ook bijgewerkt.":"Er is nog geen lakdag op deze datum. De charges worden bij dit materialenblad bewaard en komen mee als je de lakdag later aanmaakt."}</span></div></div></div>
 ${isAfs?`    <div class="section"><h3>Schuurpapier</h3><div class="mat-grid vier">${AFS.map(kaart).join("")}</div></div>`:`    <div class="section"><h3>Lak</h3><div class="mat-grid een">${MATS.filter(m=>m.groep==="lak").map(kaart).join("")}</div></div>
     <div class="section"><h3>Verdunner</h3><div class="mat-grid drie">${MATS.filter(m=>m.groep==="verdunner").map(kaart).join("")}</div></div>
@@ -3781,6 +3789,7 @@ ${MATS.some(m=>m.groep==="eigen")?`    <div class="section"><h3>Overig</h3><div 
     const v=Math.max(0,Math.round(((r[k]||0)+Number(b.dataset.step)*m.stap)*100)/100);r[k]=v;$("#mat-"+k).value=fmt(v);updTot(k);touch()});
   el.querySelectorAll(".mat-card input[data-k]").forEach(inp=>inp.addEventListener("input",()=>updTot(inp.dataset.k)));
 
+  {const dob=$("#matDubbelOpen");if(dob)dob.onclick=()=>{if(dubbelR){const id=dubbelR.id;if(!matGuard(()=>matOpen(id)))return;matOpen(id)}}}
   $("#matSave").onclick=saveMat;
   const d=$("#matDelBtn");if(d)d.onclick=()=>{matDel=true;renderMatSheet()};
   const dn=$("#matDelNo");if(dn)dn.onclick=()=>{matDel=false;renderMatSheet()};
@@ -3979,7 +3988,16 @@ else{
   zetOffline();
   firebase.auth().onAuthStateChanged(u=>start(u));
 }
-if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator){
+  const heeftCtl=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then(reg=>{const chk=()=>reg.update().catch(()=>{});setInterval(chk,10*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})}).catch(()=>{});
+  // nieuwe versie actief geworden: balk tonen, één tik ververst
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!heeftCtl||document.getElementById("updBalk"))return;const b=document.createElement("button");b.id="updBalk";b.type="button";
+    b.innerHTML="<b>Nieuwe versie beschikbaar</b><span>Tik om te verversen</span>";b.onclick=()=>location.reload();document.body.appendChild(b)});
+}
+function toast(t){let el=document.getElementById("toast");if(!el){el=document.createElement("div");el.id="toast";el.setAttribute("role","status");document.body.appendChild(el)}
+  el.textContent=t;el.classList.add("zicht");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("zicht"),3500)}
+
 })();
 </script>
 </body>
