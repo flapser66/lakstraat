@@ -2298,7 +2298,12 @@ function renderAdvies(){advKnoppen();
 }
 // ===================== FOTO'S BIJ STORINGEN =====================
 const fotoCache={}, MAX_FOTOS=4;
-async function laadFoto(id){if(fotoCache[id])return fotoCache[id];try{const d=await db.collection("instellingen").doc(id).get();if(d.exists)fotoCache[id]=d.data().data}catch(e){}return fotoCache[id]||null}
+// standaard etiketfoto's die in de app zelf zitten (map etiket/)
+const ETIKET=new Set(["11-124-900-1","11-124-905","13-124-9010-1","13-124-9005-1"]);
+const metEtiket=r=>r&&!r.foto&&r.code&&ETIKET.has(r.code)?{...r,foto:"etiket:"+r.code}:r;
+async function laadFoto(id){if(fotoCache[id])return fotoCache[id];
+  if(String(id).startsWith("etiket:")){try{const b=await (await fetch("etiket/"+id.slice(7)+".jpg")).blob();fotoCache[id]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}return fotoCache[id]||null}
+  try{const d=await db.collection("instellingen").doc(id).get();if(d.exists)fotoCache[id]=d.data().data}catch(e){}return fotoCache[id]||null}
 async function laadFotos(ids){const out=[];for(const id of ids||[]){const data=await laadFoto(id);if(data)out.push({id,data})}return out}
 function verklein(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{URL.revokeObjectURL(url);let max=1600,q=0.72,data="";
@@ -3469,7 +3474,7 @@ let vrdStdBezig=false;
 async function vrdStandaard(alleen){if(vrdStdBezig)return;vrdStdBezig=true;const mis=vrdOntbreekt().filter(x=>!alleen||x[0]===alleen);let i=vrdRows.length;
   try{for(const [naam,keys,kleur,ex] of mis){const sch=/^p/.test(keys[0]||"");const rec={naam,keys,kleur,...(ex||{}),per:sch?10:1,min:0,telAantal:0,telDatum:today(),telT:Date.now(),mutaties:[],volgorde:i++,aangemaakt:Date.now(),bijgewerkt:Date.now()};
     const id="vrd_std_"+(keys.length?keys.join("_"):naam.replace(/[^a-z0-9]+/gi,"_").toLowerCase())+"_"+kleur;if(vrdRows.some(r=>r.id===id)||vrdHeeftStd([naam,keys,kleur,ex]))continue;
-    const ref=db.collection("instellingen").doc(id);if((await ref.get()).exists)continue;await ref.set(rec);vrdRows=vrdRows.filter(r=>r.id!==id).concat([{id,...rec}])}}catch(e){vrdErr=saveErr(e)}vrdStdBezig=false;vrdKiezen=false;syncEigenMats();renderVoorraad()}
+    const ref=db.collection("instellingen").doc(id);if((await ref.get()).exists)continue;await ref.set(rec);vrdRows=vrdRows.filter(r=>r.id!==id).concat([metEtiket({id,...rec})])}}catch(e){vrdErr=saveErr(e)}vrdStdBezig=false;vrdKiezen=false;syncEigenMats();renderVoorraad()}
 function renderVoorraad(){const el=$("#vrdView");const rows=vrdSorted(),r=vrdEdit,isNew=r&&!r.id,orig=r&&r.id&&vrdRows.find(x=>x.id===r.id);const mis=vrdLoaded?vrdOntbreekt():[];
   const rn=r?vrdN(r):null;
   el.innerHTML=`<div class="sheet vrd-sheet">
@@ -3859,7 +3864,7 @@ async function start(user){
   unsubs.push(db.collection("instellingen").where(firebase.firestore.FieldPath.documentId(),">=","g").onSnapshot(s=>{
     const docs=s.docs.map(d=>({id:d.id,...d.data()}));
     lampRows=docs.filter(d=>d.id.startsWith("lamp_")); regSheets=docs.filter(d=>d.id.startsWith("reg_"));
-    storingen=docs.filter(d=>d.id.startsWith("stor_")); const tdd=docs.find(d=>d.id==="tdmail"); tdMail=(tdd&&tdd.email)||""; if(tab==="storingen")renderTdMail(); matRows=docs.filter(d=>d.id.startsWith("mat_")); matLoaded=true; krasRows=docs.filter(d=>d.id.startsWith("kras_")); krLoaded=true; {const km=docs.find(d=>d.id==="krmail");krMailAdres=(km&&km.email)||""} vrdRows=docs.filter(d=>d.id.startsWith("vrd_")); vrdLoaded=true; syncEigenMats(); if(vrdRows.some(r=>r.etiketV!==1))vrdEtiketten(); if(tab==="materialen"&&!matDirty)renderMatSheet&&renderMatSheet(); {const vm=docs.find(d=>d.id==="vrdmail");vrdMailAdres=(vm&&vm.email)||"";const vi=docs.find(d=>d.id==="vrdinst");if(vi)vrdInst={levertijd:vi.levertijd??6,levertijdS:vi.levertijdS??3,marge:vi.marge??1}} if(tab==="voorraad"&&!vrdDirty&&!vrdSaving&&!vrdDel&&!typtIn("#vrdView"))renderVoorraad(); vrdBadge(); vrdDagMelding(); if(tab==="krastest"&&!krDirty&&!krSaving&&!krDel&&!typtIn("#krasView"))renderKras();
+    storingen=docs.filter(d=>d.id.startsWith("stor_")); const tdd=docs.find(d=>d.id==="tdmail"); tdMail=(tdd&&tdd.email)||""; if(tab==="storingen")renderTdMail(); matRows=docs.filter(d=>d.id.startsWith("mat_")); matLoaded=true; krasRows=docs.filter(d=>d.id.startsWith("kras_")); krLoaded=true; {const km=docs.find(d=>d.id==="krmail");krMailAdres=(km&&km.email)||""} vrdRows=docs.filter(d=>d.id.startsWith("vrd_")).map(metEtiket); vrdLoaded=true; syncEigenMats(); if(vrdRows.some(r=>r.etiketV!==1))vrdEtiketten(); if(tab==="materialen"&&!matDirty)renderMatSheet&&renderMatSheet(); {const vm=docs.find(d=>d.id==="vrdmail");vrdMailAdres=(vm&&vm.email)||"";const vi=docs.find(d=>d.id==="vrdinst");if(vi)vrdInst={levertijd:vi.levertijd??6,levertijdS:vi.levertijdS??3,marge:vi.marge??1}} if(tab==="voorraad"&&!vrdDirty&&!vrdSaving&&!vrdDel&&!typtIn("#vrdView"))renderVoorraad(); vrdBadge(); vrdDagMelding(); if(tab==="krastest"&&!krDirty&&!krSaving&&!krDel&&!typtIn("#krasView"))renderKras();
     if(tab==="materialen"){renderMatList();if(!matDirty&&!matSaving){if(matDraft&&matDraft.id){const r=matRows.find(x=>x.id===matDraft.id);matDraft=r?matFrom(r):null;if(!r)matSel=null}renderMatSheet()}}
     planning=docs.filter(d=>d.id.startsWith("plan_"));
     verslagen=docs.filter(d=>d.id.startsWith("vsl_"));vsLoaded=true;{const vm=docs.find(d=>d.id==="vsmail");vsMail=(vm&&vm.email!=null)?vm.email:"peter@ideaal.nl"}
