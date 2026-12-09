@@ -3401,7 +3401,7 @@ async function krWerkwijze(){const m=$("#modal");const sluit=()=>{m.hidden=true;
 let vrdRows=[],vrdLoaded=false,vrdEdit=null,vrdDirty=false,vrdSaving=false,vrdErr="",vrdDel=false,vrdMsg="";
 const VRD_KLEUR={alle:"Wit en zwart samen",wit:"Alleen witte lak",zwart:"Alleen zwarte lak"};
 const VRD_KORRELS=["500","360","220","150","100"];
-const VRD_EENH={stuks:["stuk","stuks"],rollen:["rol","rollen"],blikken:["blik","blikken"],dozen:["doos","dozen"],pakken:["pak","pakken"],liters:["liter","liter"],jerrycans:["jerrycan","jerrycans"],bundels:["bundel","bundels"]};
+const VRD_EENH={stuks:["stuk","stuks"],rollen:["rol","rollen"],blikken:["blik","blikken"],dozen:["doos","dozen"],pakken:["pak","pakken"],liters:["liter","liter"],jerrycans:["jerrycan","jerrycans"],kannen:["kan","kannen"],bundels:["bundel","bundels"]};
 let vrdKiezen=false;
 const vrdEigenKey=id=>"x_"+String(id).replace(/^vrd_/,"");
 function syncEigenMats(){for(let i=MATS.length-1;i>=0;i--)if(MATS[i].groep==="eigen")MATS.splice(i,1);
@@ -3445,6 +3445,10 @@ const VRD_STD=()=>[
   ["Deklak zwart (RAL 9005)",["deklak"],"zwart"],
   ["Verdunner InterCheM TM22",["tm22"],"alle",{info:"jerrycan"}],
   ["Verharder Likapal AC/PU-Härter",[],"alle",{eigen:true,eenheid:"blikken",opMat:true,code:"28-500-02",info:"blik 2,5 kg"}],
+  ["Grondverf Likapal Hydro-Isolierfüller wit",[],"alle",{eigen:true,eenheid:"kannen",opMat:true,code:"11-124-900-1",info:"kan 2 kg · grondverf wit"}],
+  ["Grondverf Likapal Hydro-Grondlak zwart",[],"alle",{eigen:true,eenheid:"kannen",opMat:true,code:"11-124-905",info:"kan 2 kg · grondverf zwart"}],
+  ["Lak Likapal Hydro-Streichlack zijdemat RAL 9010",[],"alle",{eigen:true,eenheid:"kannen",opMat:true,code:"13-124-9010-1",info:"kan 2 kg · lak wit"}],
+  ["Lak Likapal Hydro-Streichlack mat RAL 9005",[],"alle",{eigen:true,eenheid:"kannen",opMat:true,code:"13-124-9005-1",info:"kan 2 kg · lak zwart"}],
   ["Schuurpapier Ekamant EKA 3001 N 500",["p500","a500"],"alle",{code:"EKA 3001 N 500",info:"vel 1350 × 2620 mm"}],
   ["Schuurpapier Ekamant EKA 3001 N 360",["p360","a360"],"alle",{code:"EKA 3001 N 360",info:"vel 1350 × 2620 mm"}],
   ["Schuurpapier Ekamant EKA Black 220",["p220","a220"],"alle",{info:"antistatic"}],
