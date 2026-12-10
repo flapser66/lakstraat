@@ -4143,7 +4143,8 @@ if("serviceWorker" in navigator){
 }
 // vegen tussen tabbladen en omlaag trekken om te verversen (telefoon/tablet)
 (function(){let x0=0,y0=0,t0=0,ok=false,trek=false,el=null;
-  const magVegen=e=>!e.target.closest("input,textarea,select,canvas,.tabs,.modal,.lamp-tabel,.table-wrap,.tl,.graf-kies,svg,.goedjob,.reg-scroll,[data-noswipe]")&&!(document.getElementById("modal")&&!document.getElementById("modal").hidden);
+  const schuifbaar=el=>{for(let x=el;x&&x!==document.body;x=x.parentElement){const cs=getComputedStyle(x);if(/(auto|scroll)/.test(cs.overflowX)&&x.scrollWidth>x.clientWidth+4)return true}return false};
+  const magVegen=e=>!["registratie","lampen"].includes(tab)&&!e.target.closest("input,textarea,select,canvas,.tabs,.modal,.lamp-tabel,.table-wrap,.tl,.graf-kies,svg,.goedjob,.reg-scroll,[data-noswipe]")&&!schuifbaar(e.target)&&!(document.getElementById("modal")&&!document.getElementById("modal").hidden)&&(!window.visualViewport||visualViewport.scale<=1.01);
   document.addEventListener("touchstart",e=>{if(e.touches.length!==1){ok=false;return}const p=e.touches[0];x0=p.clientX;y0=p.clientY;t0=Date.now();ok=magVegen(e);trek=ok&&scrollY<=0},{passive:true});
   document.addEventListener("touchmove",e=>{if(!trek)return;const dy=e.touches[0].clientY-y0,dx=Math.abs(e.touches[0].clientX-x0);if(dy<10||dx>dy){if(el)el.style.opacity=0;return}
     if(!el){el=document.createElement("div");el.id="trekVer";el.innerHTML='<img src="logo-embleem.png" alt="">';document.body.appendChild(el)}
