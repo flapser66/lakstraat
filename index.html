@@ -924,6 +924,7 @@ html.groot{zoom:1.18}html.groot .stepper button{min-width:56px}
 .meter path{fill:none;stroke-width:4;stroke-linecap:round}.m-boog{stroke:color-mix(in srgb,var(--line) 90%,transparent)}.m-min{stroke:#e08a00}.m-plus{stroke:#1A6AD0}
 .m-naald{transform-origin:30px 30px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}.m-naald path{stroke:var(--fg);stroke-width:2.4}.m-naald circle{fill:var(--fg)}
 .kr-mailed{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:600;color:#1d7a3e;background:#e3f4e8;border-radius:99px;padding:1px 8px;white-space:nowrap}.kr-nietmail{display:inline-block;margin-left:6px;font-size:11.5px;color:#b45309;background:#fdf1e2;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.knipper{animation:knip 1.6s ease}@keyframes knip{0%,100%{box-shadow:0 0 0 0 rgba(211,47,47,0)}25%,75%{box-shadow:0 0 0 4px rgba(211,47,47,.55)}50%{box-shadow:0 0 0 0 rgba(211,47,47,0)}}
 </style>
 </head>
 <body>
@@ -3926,9 +3927,11 @@ ${MATS.some(m=>m.groep==="eigen")?`    <div class="section"><h3>Overig</h3><div 
     matDraft=null;matSel=null;matDirty=false;matDel=false;renderMatList();renderMatSheet()};
   vergrendelBlad(el,r.id,r.datum,matDirty,renderMatSheet,"materialenblad",r.id&&nieuwerBlad(matRows,r));
 }
+function matFout(sel){renderMatSheet();toast(matErr,null,null,5000);tril([60,40,60]);piep("fout");
+  setTimeout(()=>{const d=document.querySelector(sel)||document.querySelector("#matSheet .err");if(d){d.scrollIntoView({behavior:"smooth",block:"center"});d.classList.add("knipper");setTimeout(()=>d.classList.remove("knipper"),1800)}},50)}
 async function saveMat(){const vrdVoor=vrdLaagIds();
-  const r=matDraft;if(!r.datum){matErr="Vul een datum in.";return renderMatSheet()}
-  if(r.soort!=="afschuren"&&!(r.lak||matLak(r))&&["primer","grondlak","deklak"].some(k=>matTot(r,k)>0)){matErr="Kies witte of zwarte lak, dan gaan de blikken van de juiste voorraad af.";return renderMatSheet()}
+  const r=matDraft;if(!r.datum){matErr="Vul een datum in.";return matFout("#mat-datum")}
+  if(r.soort!=="afschuren"&&!(r.lak||matLak(r))&&["primer","grondlak","deklak"].some(k=>matTot(r,k)>0)){matErr="Kies witte of zwarte lak, dan gaan de blikken van de juiste voorraad af.";return matFout("#matSheet .lakkeuze")}
   matSaving=true;matErr="";renderMatSheet();
   try{const ch=chObj(r.charge,true);
     const oudM=r.id&&matRows.find(x=>x.id===r.id);const rec={aangemaakt:(oudM&&(oudM.aangemaakt||oudM.bijgewerkt))||Date.now(),soort:r.soort==="afschuren"?"afschuren":"normaal",datum:r.datum,lak:r.soort==="afschuren"?null:(r.lak||matLak(r)),opmerking:(r.opmerking||"").trim(),charge:ch,bijgewerkt:Date.now()};MATS.forEach(m=>rec[m.k]=r[m.k]??null);LAK_K.forEach(k=>rec[k+"B"]=r[k+"B"]??null);
@@ -4106,7 +4109,8 @@ function wisselThema(){const v=themaVoorkeur(),n=v==="auto"?"licht":v==="licht"?
     try{await SAVERS[welk]()}catch(e){}
     bezig=false;f.disabled=false;
     if(!tabDirty(welk)){f.classList.add("ok");t.textContent="Opgeslagen ✓";okTot=Date.now()+1600;setTimeout(()=>f.classList.remove("toon"),1600)}
-    else t.textContent="Opslaan"};
+    else{t.textContent="Opslaan";const e=[...document.querySelectorAll(".err,.warn-msg")].find(x=>x.offsetParent&&x.textContent.trim());
+      if(e&&tab!=="materialen"){const r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight-90)e.scrollIntoView({behavior:"smooth",block:"center"});toast(e.textContent.trim(),null,null,5000);tril([60,40,60])}}};
 })();
 
 $("#btnUsers").onclick=()=>{if(tab!=="walsen"){setTab("walsen");if(tab!=="walsen")return}mode="users";renderUsers($("#sheet"))};
