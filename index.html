@@ -1276,6 +1276,9 @@ function renderSheet(){
   const idx=rows.findIndex(r=>r.id===draft.id);
   const prev=previousOf(draft);
   const prevW={};(prev?.walsen||[]).forEach(x=>prevW[x.id]=x);
+  // wals niet ingevuld op de vorige lakdag: pak de laatste eerdere lakdag waar hij wel stond
+  if(prev){const eerder=rows.filter(d=>d.id!==draft.id&&(!draft.lak||!d.lak||d.lak===draft.lak)&&(d.datum||"")<=(draft.datum||"9")&&(d.datum<draft.datum||(d.aangemaakt||0)<(draft.aangemaakt||Infinity))).sort((a,b)=>(b.datum||"").localeCompare(a.datum||""));
+    for(const d of eerder)(d.walsen||[]).forEach(x=>{if(!prevW[x.id]&&(x.stand!=null||x.hoogte!=null))prevW[x.id]=x})}
 
   // walsen: huidige configuratie + walsen die alleen in dit record staan
   const list=walsen.map(w=>({id:w.id,naam:w.naam,gone:false}));
@@ -1432,7 +1435,7 @@ function updateDelta(id){
       if(prev&&p!=null){const chg=v!=null&&Math.abs(v-p)>1e-9;
         bs.className="delta"+(chg?" chg":""); bs.textContent=`vorige: ${fmt(p)}${chg?` · ${v>p?"+":"−"}${fmt(Math.abs(v-p))}`:""}`;
         if(v!=null)zetMeter(bs,v-p,bf==="stand"?10:2,"t.o.v. vorige");
-      } else bs.innerHTML="&nbsp;";
+      } else {bs.className="delta";bs.textContent=v!=null?"geen vorige meting":"\u00a0";if(v!=null)zetMeter(bs,0,1,"(geen vorige meting)");else{const om=bs.nextElementSibling;if(om&&om.classList.contains("meter"))om.remove()}}
       if(v!=null&&e!=null){const d=e-v;const chg=Math.abs(d)>1e-9;
         be.className="delta"+(chg?" chg":""); be.textContent=chg?`t.o.v. begin: ${d>0?"+":"−"}${fmt(Math.abs(d))}`:"gelijk aan begin";zetMeter(be,d,bf==="stand"?10:2,"t.o.v. begin");
       } else {be.innerHTML="&nbsp;";const om=be.nextElementSibling;if(om&&om.classList.contains("meter"))om.remove()}
