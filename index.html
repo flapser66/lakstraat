@@ -2531,7 +2531,7 @@ async function maakStoringPdf(s,fotos,T={kop:"Storingsmelding",l1:"Oorzaak",l2:"
 async function maakLogboekPdf(meld,opt){
   const inR=r=>{const d=r.datum||"";return d>=opt.van&&d<=opt.tot},deel=k=>opt.delen.includes(k);
   const fDagen=sorted().filter(inR),fLamp=lampSorted().filter(inR),fReg=regSorted().filter(inR),fMat=matSorted().filter(inR),fSt=stSorted().filter(inR),fPa=paSorted().filter(inR),fVs=vsSorted().filter(inR).reverse();
-  const periode=opt.van===opt.tot?longDate(opt.van):`${longDate(opt.van)} t/m ${longDate(opt.tot)}`;
+  const periode=opt.lijst?"Voorraadlijst · "+longDate(today()):opt.van===opt.tot?longDate(opt.van):`${longDate(opt.van)} t/m ${longDate(opt.tot)}`;
   const W=842,H=595,M=36,CW=W-2*M;const pages=[],imgs=[];let ops=[],y;
   const BLAUW="0.055 0.298 0.573",GRIJS="0.34 0.39 0.48",DONKER="0.08 0.11 0.15",ROOD="0.75 0.15 0.18";
   const txt=(t,x,yy,size,bold,kleur)=>ops.push(`${kleur||DONKER} rg BT /${bold?"F2":"F1"} ${size} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td ${pdfStr(t)} Tj ET`);
@@ -2539,7 +2539,7 @@ async function maakLogboekPdf(meld,opt){
   const nieuwePagina=()=>{if(ops.length)pages.push(ops);ops=[];
     ops.push(`q ${W} 0 0 46 0 ${H-46} cm /Band Do Q`);txt("LAKSTRAAT LOGBOEK",band.tx,H-19,7.5,true,"0.81 0.88 0.96");txt(periode,band.tx,H-34,12,true,"1 1 1");y=H-46-26};
   const ruimte=hh=>{if(y-hh<M+16)nieuwePagina()};
-  const kop1=t=>{nieuwePagina();txt(t,M,y,20,true,BLAUW);y-=10;ops.push(`${BLAUW} rg ${M} ${y} ${CW} 1.5 re f`);y-=20};
+  const kop1=t=>{if(opt.lijst){ruimte(90);y-=8;txt(t,M,y,15,true,BLAUW);y-=8;ops.push(`${BLAUW} rg ${M} ${y} ${CW} 1.2 re f`);y-=16;return}nieuwePagina();txt(t,M,y,20,true,BLAUW);y-=10;ops.push(`${BLAUW} rg ${M} ${y} ${CW} 1.5 re f`);y-=20};
   const kop2=t=>{ruimte(60);y-=6;txt(t,M,y,13,true);y-=18};
   const alinea=(t,size=10,bold=false,kleur)=>{for(const l of wrap(t,size,bold,CW)){ruimte(size+4);txt(l,M,y,size,bold,kleur);y-=size+4}};
   const regel=delen=>{ruimte(16);let x=M;for(const [lab,val] of delen){txt(lab,x,y,9.5,true,GRIJS);x+=tekstBreedte(lab,9.5,true)+4;txt(val,x,y,10,false);x+=tekstBreedte(val,10,false)+18}y-=16};
@@ -2560,9 +2560,11 @@ async function maakLogboekPdf(meld,opt){
       col++;if(col===n){col=0;y-=rijH+gap}}
     if(col)y-=rijH+gap;y-=4};
   const tijd=t=>new Date(t).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
+  if(opt.lijst){nieuwePagina();y-=30;txt("Voorraadlijst lakstraat",M,y,28,true,BLAUW);y-=24;txt("Stand op "+longDate(today())+" · Houtindustrie Ideaal",M,y,12,false,GRIJS);y-=24}else{
   // voorblad
   nieuwePagina();y-=60;txt("Lakstraat logboek",M,y,34,true,BLAUW);y-=28;txt("Periode: "+periode,M,y,13,true);y-=20;txt("Houtindustrie Ideaal · gemaakt op "+longDate(today()),M,y,11,false,GRIJS);y-=36;
   [["Lakdagen",fDagen.length,"walsen"],["Lampregels",fLamp.length,"lampen"],["Registratiebladen",fReg.length,"registratie"],["Materialenbladen",fMat.length,"materialen"],["Storingen",fSt.length,"storingen"],["Punten van aandacht",fPa.length,"punten"],["Dagverslagen",fVs.length,"verslag"],["Krastesten",krasRows.filter(inR).length,"krastest"],["Voorraadproducten",vrdRows.length,"voorraad"]].filter(x=>deel(x[2])).forEach(([a,b])=>{txt(a,M,y,12,true);txt(String(b),M+170,y,12,false);y-=20});
+  }
   // lakdagen
   if(deel("walsen")){meld("Lakdagen…");kop1("Walsen (lakdagen)");
   const ld=fDagen.slice().reverse();if(!ld.length)alinea("Nog geen lakdagen opgeslagen.");
@@ -2611,7 +2613,11 @@ async function maakLogboekPdf(meld,opt){
     if(!kr.length)alinea("Geen krastesten in deze periode.");else{
     tabel([["Datum","Lak","SKH-klasse","Geslaagd","Paraaf"],...kr.map(r=>{const k=krKlasse(r),q=KR_SCORE.find(z=>z[0]===k);return [paperDate(r.datum),r.lak?LAKKEN[r.lak]:"–",k!=null?k+" ("+q[1]+")":"–",r.geslaagd===true?"Ja":r.geslaagd===false?"NEE":"–",r.initialen||"–"]})],[2,2,2,1.5,1.5],{header:true});
     for(const r of kr)if((r.fotos||[]).length){kop2("Foto's krastest "+shortDate(r.datum)+(r.lak?" · "+r.lak:""));meld("Foto's krastest "+shortDate(r.datum)+"…");await fotoRij(r.fotos)}}}
-  if(deel("voorraad")){meld("Voorraad…");kop1("Voorraad · stand op "+longDate(today()));const vr=vrdSorted();
+  if(opt.lijst){const vr=vrdSorted(),grp={};vr.forEach(it=>{const g=/^(primer|grondlak|deklak|lak|grondverf)/i.test(it.naam)?"Lak en grondverf":/schuur|scotch|eka/i.test(it.naam)?"Schuurmiddelen":"Overige materialen";(grp[g]=grp[g]||[]).push(it)});
+    for(const g of ["Lak en grondverf","Schuurmiddelen","Overige materialen"]){if(!grp[g])continue;kop1(g);
+      tabel([["Product","Art.nr.","Omschrijving","Voorraad","Geteld op"],...grp[g].map(it=>[it.naam,it.code||"–",it.info||"–",vrdTxt(it,vrdStand(it)),it.telDatum?shortDate(it.telDatum):"–"])],[4,1.8,2.8,2.2,1.3],{header:true});y-=16}
+    alinea(`Totaal ${vr.length} producten. De voorraad is de laatste telling plus leveringen en min het verbruik uit het logboek sindsdien.`)}
+  if(deel("voorraad")&&!opt.lijst){meld("Voorraad…");kop1("Voorraad · stand op "+longDate(today()));const vr=vrdSorted();
     if(!vr.length)alinea("Nog geen producten in de voorraad.");else
     tabel([["Product","Art.nr.","Voorraad","Nog voor","Status"],...vr.map(it=>{const w=vrdWekenOver(it),l=vrdLaag(it);return [it.naam,it.code||"–",vrdTxt(it,vrdStand(it)),w!=null?f1(w)+" weken":"–",l?(vrdBesteld(it)?"Besteld":"Bestellen"):"Op voorraad"]})],[4,2,2.2,1.4,1.4],{header:true})}
   if(deel("punten")){kop1("Punten van aandacht");const st=fPa;
@@ -3614,7 +3620,7 @@ function renderVoorraad(){const el=$("#vrdView");const rows=vrdSorted(),r=vrdEdi
     <div class="vrd-lt" id="vrdLt">Levertijd lak <b>${vrdInst.levertijd} weken</b> · schuurpapier <b>${vrdInst.levertijdS} weken</b> · marge <b>${vrdInst.marge} week</b> <button type="button" class="linkbtn" id="vrdLtEdit">Wijzigen</button></div></div>
     <button class="btn primary" type="button" id="vrdNew">+ Product toevoegen</button></div>
   ${vrdKiezen?`<div class="section vrd-kies"><h3>Product toevoegen</h3><p class="hint" style="font-family:var(--f-body);margin:0 0 8px">Vaste producten (✓ = staat al in de lijst):</p><div class="vrd-kies-lijst">${VRD_STD().map(x=>vrdHeeftStd(x)?`<button type="button" class="btn vrd-al" disabled>✓ ${esc(x[0])}</button>`:`<button type="button" class="btn" data-vstd="${esc(x[0])}">+ ${esc(x[0])}</button>`).join("")}</div><div class="vrd-kies-lijst" style="margin-top:10px"><button type="button" class="btn primary" id="vrdEigen">+ Eigen product maken</button><button type="button" class="btn" id="vrdKiesNee">Annuleren</button></div></div>`:""}
-  <div class="section"><div class="vrd-bovenbalk"><label class="inp st-zoek vrd-zoek"><span class="unit">Zoek</span><input id="vrdZoek" type="search" placeholder="Zoek product, art.nr. of kleur" autocomplete="off" value="${esc(window._vrdQ||"")}"></label><button type="button" class="btn" id="vrdExcel">Naar Excel</button></div><div class="vrd-weerg" role="group" aria-label="Weergave"><button type="button" data-vw="fotos" aria-pressed="${vrdWeerg()==="fotos"}">Foto\u2019s</button><button type="button" data-vw="lijst" aria-pressed="${vrdWeerg()!=="fotos"}">Hele lijst</button></div><ul class="vrd-lijst${vrdWeerg()==="fotos"?" tegels":""}">${rows.map(it=>{const s=vrdStand(it),n=vrdN(it),laag=vrdLaag(it);return `<li data-zoek="${esc([it.naam,it.code,it.info,it.kleur].join(" ").toLowerCase())}"><button type="button" data-vid="${esc(it.id)}" aria-current="${!!r&&it.id===r.id}" class="${laag?"laag":""}">
+  <div class="section"><div class="vrd-bovenbalk"><label class="inp st-zoek vrd-zoek"><span class="unit">Zoek</span><input id="vrdZoek" type="search" placeholder="Zoek product, art.nr. of kleur" autocomplete="off" value="${esc(window._vrdQ||"")}"></label><button type="button" class="btn" id="vrdExcel">Naar Excel</button><button type="button" class="btn primary" id="vrdLijstMail">Lijst naar administratie</button></div><div class="vrd-weerg" role="group" aria-label="Weergave"><button type="button" data-vw="fotos" aria-pressed="${vrdWeerg()==="fotos"}">Foto\u2019s</button><button type="button" data-vw="lijst" aria-pressed="${vrdWeerg()!=="fotos"}">Hele lijst</button></div><ul class="vrd-lijst${vrdWeerg()==="fotos"?" tegels":""}">${rows.map(it=>{const s=vrdStand(it),n=vrdN(it),laag=vrdLaag(it);return `<li data-zoek="${esc([it.naam,it.code,it.info,it.kleur].join(" ").toLowerCase())}"><button type="button" data-vid="${esc(it.id)}" aria-current="${!!r&&it.id===r.id}" class="${laag?"laag":""}">
       <span class="vrd-n">${!it.foto&&vrdWeerg()==="fotos"?`<span class="vrd-mini vrd-geenfoto" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></span>`:""}${it.foto?`<img class="vrd-mini" data-vfoto="${esc(it.foto)}" alt="Foto ${esc(it.naam)}" src="${fotoCache[it.foto]||"data:image/gif;base64,R0lGODlhAQABAAAAACw="}">`:""}<b>${esc(it.naam)}</b>${it.code?`<span>art. ${esc(it.code)}</span>`:""}<span>${it.info?esc(it.info)+(!n.schuur&&!n.eigen&&it.kleur&&it.kleur!=="alle"?" · "+it.kleur:""):n.keys.length?esc(n.sub)+(!n.schuur&&it.kleur&&it.kleur!=="alle"?" · "+it.kleur:""):"niet gekoppeld"}</span></span>
       <span class="vrd-s"><b class="${window._vrdTel?"":"telop"}" data-n="${s}">${f1(s)}</b> ${vrdEenh(it,s)}${n.schuur?`<span>${Math.round(s*n.per)} stuks</span>`:""}</span>
       <span class="vrd-c">${(()=>{const bp=vrdBestelpunt(it),bd=vrdBestelDatum(it),w=vrdWekenOver(it);
@@ -3666,7 +3672,7 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
   el.querySelectorAll("[data-vid]").forEach(b=>b.onclick=()=>vrdOpen(b.dataset.vid));
   if(!window._vrdTel&&rows.length){window._vrdTel=1;el.querySelectorAll(".telop[data-n]").forEach(x=>telOp(x,0,Number(x.dataset.n),true))}
   {const zi=$("#vrdZoek");const filt=()=>{const q=(zi.value||"").trim().toLowerCase();window._vrdQ=q;el.querySelectorAll(".vrd-lijst>li[data-zoek]").forEach(li=>li.hidden=!!q&&!q.split(/\s+/).every(w=>li.dataset.zoek.includes(w)))};if(zi){zi.oninput=filt;filt()}
-   const xb=$("#vrdExcel");if(xb)xb.onclick=vrdNaarExcel}
+   const xb=$("#vrdExcel");if(xb)xb.onclick=vrdNaarExcel;const lm=$("#vrdLijstMail");if(lm)lm.onclick=vrdLijstVenster}
   el.querySelectorAll("[data-vw]").forEach(b=>b.onclick=()=>{window._vrdWeerg=b.dataset.vw;renderVoorraad()});
   el.querySelectorAll("[data-vbes]").forEach(sp=>{const doe=e=>{e.stopPropagation();e.preventDefault();const it=vrdRows.find(x=>x.id===sp.dataset.vbes);if(!it)return;
       if(!vrdMailAdres){vrdOpen(it.id);return}if(sp.dataset.bezig)return;
@@ -3733,6 +3739,27 @@ function vrdPerWeek(it){const n=vrdN(it);if(!n.keys.length)return null;const nu=
   const tot=matRows.filter(r=>(r.datum||"")>=van&&(n.schuur||n.eigen||r.soort!=="afschuren")&&(n.schuur||n.eigen||!it.kleur||it.kleur==="alle"||matLak(r)===it.kleur)).reduce((s,r)=>s+n.keys.reduce((t,k)=>t+matTot(r,k),0),0)/n.per;
   return tot>0?tot/dagen*7:null}
 function vrdWekenOver(it){const p=vrdPerWeek(it);return p?Math.max(0,vrdStand(it))/p:null}
+async function vrdLijstPdf(){return maakLogboekPdf(()=>{},{lijst:true,van:today(),tot:today(),delen:[]})}
+async function vrdLijstVenster(){const m=$("#modal");let aan="";try{const d=await db.collection("instellingen").doc("admmail").get();if(d.exists)aan=d.data().email||""}catch(e){}
+  const sluit=()=>{m.hidden=true;m.innerHTML=""};
+  m.innerHTML=`<div class="modal-box pp-box" role="dialog" aria-modal="true" aria-labelledby="vlT"><h2 id="vlT">Voorraadlijst versturen</h2>
+    <p class="hint" style="font-family:var(--f-body)">Een nette PDF met alle ${vrdRows.length} producten, per groep, met artikelnummer, voorraad en datum van de telling. In de huisstijl van Ideaal.</p>
+    <label class="inp" style="display:block;margin:12px 0"><span style="display:block;font-size:13px;color:var(--muted);margin-bottom:4px">Versturen naar (administratie)</span><input id="vlAan" type="email" value="${esc(aan)}" placeholder="administratie@ideaal.nl" autocomplete="email" style="font-family:var(--f-body);font-size:16px;width:100%"></label>
+    <div class="pp-knoppen"><button type="button" class="btn primary" id="vlStuur" style="grid-column:1/-1">Versturen</button><button type="button" class="btn" id="vlPdf">PDF bekijken</button><button type="button" class="btn" id="vlSluit">Sluiten</button></div>
+    <p class="hint" id="vlMsg" style="font-family:var(--f-body);margin-top:8px"></p></div>`;
+  m.hidden=false;m.onclick=e=>{if(e.target===m)sluit()};$("#vlSluit").onclick=sluit;const msg=$("#vlMsg");
+  $("#vlPdf").onclick=async()=>{msg.textContent="PDF maken…";try{const b=await vrdLijstPdf();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([b],{type:"application/pdf"}));a.download="Voorraadlijst lakstraat "+today()+".pdf";document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);msg.textContent="PDF gedownload."}catch(e){msg.textContent="PDF maken mislukt."}};
+  const knop=$("#vlStuur");let zeker=false;
+  knop.onclick=async()=>{const adr=($("#vlAan").value||"").trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adr)){msg.textContent="Vul een geldig e-mailadres in.";$("#vlAan").focus();return}
+    if(!zeker){zeker=true;knop.textContent="Tik nog eens: versturen naar "+adr;setTimeout(()=>{if(knop.isConnected&&!knop.disabled){zeker=false;knop.textContent="Versturen"}},6000);return}
+    knop.disabled=true;knop.textContent="Verzenden…";
+    try{try{await db.collection("instellingen").doc("admmail").set({email:adr,bijgewerkt:Date.now()})}catch(e){}
+      const token=await msToken();if(!token){knop.textContent="Aanmelden bij Microsoft…";return msLogin(null)}
+      knop.textContent="PDF maken…";const pdf=await vrdLijstPdf();const onderwerp="Voorraadlijst lakstraat "+longDate(today());
+      const tekst=`Hallo,\n\nHierbij de voorraadlijst van de lakstraat, stand op ${longDate(today())}.\n\nAantal producten: ${vrdRows.length}\n\nDe volledige lijst met artikelnummers en aantallen zit als PDF in de bijlage.\n\nGroet,`;
+      knop.textContent="Verzenden…";const res=await msVerstuur(null,pdf,"Voorraadlijst lakstraat "+today()+".pdf",onderwerp,tekst,token,adr);if(res==="login")return msLogin(null);
+      knop.textContent="✓ Verstuurd naar "+adr;msg.textContent="";tril(35);piep("ok");toast("Voorraadlijst verstuurd naar "+adr)}
+    catch(e){knop.disabled=false;zeker=false;knop.textContent="Mislukt, tik om opnieuw te proberen"}}}
 function vrdNaarExcel(){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`,n=x=>x==null?"":String(Math.round(x*10)/10).replace(".",",");
   const rij=[["Product","Art.nr.","Info","Kleur","Voorraad","Eenheid","Verbruik per week","Nog voor (weken)","Bestellen op","Status"]];
   vrdSorted().forEach(it=>{const s=vrdStand(it),w=vrdWekenOver(it),bd=vrdBestelDatum(it);rij.push([it.naam,it.code||"",it.info||"",it.kleur||"",n(s),vrdEenh(it,s),n(vrdPerWeek(it)),n(w),bd?longDate(bd):"",vrdLaag(it)?(vrdBesteld(it)?"Besteld":"Bestellen"):"Op voorraad"])});
