@@ -2621,10 +2621,10 @@ async function maakLogboekPdf(meld,opt){
   if(opt.lijst){const vr=vrdSorted().filter(x=>!x.uit),grp={};vr.forEach(it=>{const g=it.afval==="leeg"?"Chemisch afval: lege tonnen":vrdCat(it);(grp[g]=grp[g]||[]).push(it)});
     for(const g of ["Lak","Schuurbanden","Kwasten en bakjes","Overig","Chemisch afval","Chemisch afval: lege tonnen"]){if(!grp[g])continue;grp[g].sort((a,b)=>(a.artnr||"~").localeCompare(b.artnr||"~"));kop1(g);
       const kgR=grp[g].map(vrdKg),heeftKg=kgR.some(x=>x!=null),tot=kgR.reduce((a,x)=>a+(x||0),0);
-      const kop=["Art.nr.","Omschrijving","Leverancier","Opmerking","Voorraad"].concat(heeftKg?["Kilo's"]:[]).concat(["Geteld op"]);
-      const rijen=grp[g].map((it,i)=>[it.artnr||it.code||"–",it.naam,it.lev||"–",it.opm||it.info||"–",vrdTxt(it,vrdStand(it))].concat(heeftKg?[kgR[i]!=null?kgTxt(kgR[i]):"–"]:[]).concat([it.telDatum?shortDate(it.telDatum):"–"]));
-      if(heeftKg)rijen.push(["","Totaal","","","",kgTxt(tot),""]);
-      tabel([kop,...rijen],heeftKg?[1.2,3.2,2.4,2.4,1.9,1.2,1.2]:[1.2,3.4,2.6,2.6,2,1.2],{header:true});y-=16}
+      const kop=["Art.nr.","Omschrijving","Leverancier","Voorraad"].concat(heeftKg?["Kilo's"]:[]).concat(["Geteld op"]);
+      const rijen=grp[g].map((it,i)=>[it.artnr||it.code||"–",it.naam,it.lev||"–",vrdTxt(it,vrdStand(it))].concat(heeftKg?[kgR[i]!=null?kgTxt(kgR[i]):"–"]:[]).concat([it.telDatum?shortDate(it.telDatum):"–"]));
+      if(heeftKg)rijen.push(["","Totaal","","",kgTxt(tot),""]);
+      tabel([kop,...rijen],heeftKg?[1.2,4,2.8,2,1.3,1.3]:[1.3,4.4,3,2.2,1.4],{header:true});y-=16}
     alinea(`Totaal ${vr.length} producten. De voorraad is de laatste telling plus leveringen en min het verbruik uit het logboek sindsdien.`)}
   if(deel("voorraad")&&!opt.lijst){meld("Voorraad…");kop1("Voorraad · stand op "+longDate(today()));const vr=vrdSorted();
     if(!vr.length)alinea("Nog geen producten in de voorraad.");else
@@ -3834,8 +3834,8 @@ async function vrdLijstVenster(){const m=$("#modal");let aan="";try{const d=awai
       knop.textContent="✓ Verstuurd naar "+adr;msg.textContent="";tril(35);piep("ok");toast("Voorraadlijst verstuurd naar "+adr)}
     catch(e){knop.disabled=false;zeker=false;knop.textContent="Mislukt, tik om opnieuw te proberen"}}}
 function vrdNaarExcel(){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`,n=x=>x==null?"":String(Math.round(x*10)/10).replace(".",",");
-  const rij=[["Soort","Art.nr.","Omschrijving","Leverancier","Opmerking","Code fabrikant","Info","Kleur","Voorraad","Eenheid","Kilo's","Verbruik per week","Nog voor (weken)","Bestellen op","Status"]];
-  vrdSorted().filter(x=>!x.uit).sort((a,b)=>VRD_CATS.indexOf(vrdCat(a))-VRD_CATS.indexOf(vrdCat(b))||(a.artnr||"~").localeCompare(b.artnr||"~")).forEach(it=>{const s=vrdStand(it),w=vrdWekenOver(it),bd=vrdBestelDatum(it);rij.push([vrdCat(it),it.artnr||"",it.naam,it.lev||"",it.opm||"",it.code||"",it.info||"",it.kleur||"",n(s),vrdEenh(it,s),n(vrdKg(it)),n(vrdPerWeek(it)),n(w),bd?longDate(bd):"",vrdLaag(it)?(vrdBesteld(it)?"Besteld":"Bestellen"):vrdNietGeteld(it)?"Nog niet geteld":"Op voorraad"])});
+  const rij=[["Soort","Art.nr.","Omschrijving","Leverancier","Code fabrikant","Info","Kleur","Voorraad","Eenheid","Kilo's","Verbruik per week","Nog voor (weken)","Bestellen op","Status"]];
+  vrdSorted().filter(x=>!x.uit).sort((a,b)=>VRD_CATS.indexOf(vrdCat(a))-VRD_CATS.indexOf(vrdCat(b))||(a.artnr||"~").localeCompare(b.artnr||"~")).forEach(it=>{const s=vrdStand(it),w=vrdWekenOver(it),bd=vrdBestelDatum(it);rij.push([vrdCat(it),it.artnr||"",it.naam,it.lev||"",it.code||"",it.info||"",it.kleur||"",n(s),vrdEenh(it,s),n(vrdKg(it)),n(vrdPerWeek(it)),n(w),bd?longDate(bd):"",vrdLaag(it)?(vrdBesteld(it)?"Besteld":"Bestellen"):vrdNietGeteld(it)?"Nog niet geteld":"Op voorraad"])});
   const csv="\ufeff"+rij.map(r=>r.map(q).join(";")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="voorraad-lakstraat-"+today()+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast("Voorraadlijst gedownload, opent in Excel")}
 function vrdWeerg(){return window._vrdWeerg||"fotos"}
 function vrdBalk(it,bp,w,laag){const doel=vrdLt(it)+(+vrdInst.marge||0);const f=w!=null?Math.min(1,w/(doel*2.5)):Math.min(1,vrdStand(it)/(bp*2.5||1));
