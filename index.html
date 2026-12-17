@@ -2425,7 +2425,7 @@ function renderAdvies(){advKnoppen();
 const fotoCache={}, MAX_FOTOS=4;
 // standaard etiketfoto's die in de app zelf zitten (map etiket/)
 const ETIKET=new Set(["11-124-900-1","11-124-905","13-124-9010-1","13-124-9005-1"]);
-const STDFOTO={"Kwast Flensburg 2110 1 inch":"kwast-2110","Verfbak transparant":"verfbak","Scotch-Brite schuurvlies rol (rood)":"scotch-rol"};
+const STDFOTO={"Kwast Flensburg 2110 1 inch":"kwast-2110","Flensburg platte kwast 2110-1":"kwast-2110","Verfbak transparant":"verfbak","Binnenbak tbv verfbak (15x29)":"verfbak","Scotch-Brite schuurvlies rol (rood)":"scotch-rol"};
 const metEtiket=r=>!r||r.foto?r:(r.code&&ETIKET.has(r.code))?{...r,foto:"etiket:"+r.code}:STDFOTO[r.naam]?{...r,foto:"etiket:"+STDFOTO[r.naam]}:r;
 async function laadFoto(id){if(fotoCache[id])return fotoCache[id];
   if(String(id).startsWith("etiket:")){try{const b=await (await fetch("etiket/"+id.slice(7)+".jpg")).blob();fotoCache[id]=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){}return fotoCache[id]||null}
@@ -2613,13 +2613,13 @@ async function maakLogboekPdf(meld,opt){
     if(!kr.length)alinea("Geen krastesten in deze periode.");else{
     tabel([["Datum","Lak","SKH-klasse","Geslaagd","Paraaf"],...kr.map(r=>{const k=krKlasse(r),q=KR_SCORE.find(z=>z[0]===k);return [paperDate(r.datum),r.lak?LAKKEN[r.lak]:"–",k!=null?k+" ("+q[1]+")":"–",r.geslaagd===true?"Ja":r.geslaagd===false?"NEE":"–",r.initialen||"–"]})],[2,2,2,1.5,1.5],{header:true});
     for(const r of kr)if((r.fotos||[]).length){kop2("Foto's krastest "+shortDate(r.datum)+(r.lak?" · "+r.lak:""));meld("Foto's krastest "+shortDate(r.datum)+"…");await fotoRij(r.fotos)}}}
-  if(opt.lijst){const vr=vrdSorted(),grp={};vr.forEach(it=>{const g=it.afval==="vol"||/^chemisch afval \(vol/i.test(it.naam)?"Chemisch afval":it.afval==="leeg"||/lege tonnen/i.test(it.naam)?"Chemisch afval: lege tonnen":/^(primer|grondlak|deklak|lak|grondverf)/i.test(it.naam)?"Lak en grondverf":/schuur|scotch|eka/i.test(it.naam)?"Schuurmiddelen":"Overige materialen";(grp[g]=grp[g]||[]).push(it)});
-    for(const g of ["Lak en grondverf","Schuurmiddelen","Overige materialen","Chemisch afval","Chemisch afval: lege tonnen"]){if(!grp[g])continue;kop1(g);
+  if(opt.lijst){const vr=vrdSorted(),grp={};vr.forEach(it=>{const g=it.afval==="vol"?"Chemisch afval":it.afval==="leeg"?"Chemisch afval: lege tonnen":/schuur|scotch|eka|arkfeo|bs 118/i.test(it.naam+" "+(it.opm||""))?"Schuurmiddelen":/(4050)|likapal|lak|grond|primer|härter|harter|walz|sealer|hydro|uv/i.test(it.naam+" "+(it.lev||""))?"Lak en grondverf":"Overige materialen";(grp[g]=grp[g]||[]).push(it)});
+    for(const g of ["Lak en grondverf","Schuurmiddelen","Overige materialen","Chemisch afval","Chemisch afval: lege tonnen"]){if(!grp[g])continue;grp[g].sort((a,b)=>(a.artnr||"~").localeCompare(b.artnr||"~"));kop1(g);
       const kgR=grp[g].map(vrdKg),heeftKg=kgR.some(x=>x!=null),tot=kgR.reduce((a,x)=>a+(x||0),0);
-      const kop=["Product","Art.nr.","Omschrijving","Voorraad"].concat(heeftKg?["Kilo's"]:[]).concat(["Geteld op"]);
-      const rijen=grp[g].map((it,i)=>[it.naam,it.code||"–",it.info||"–",vrdTxt(it,vrdStand(it))].concat(heeftKg?[kgR[i]!=null?kgTxt(kgR[i]):"–"]:[]).concat([it.telDatum?shortDate(it.telDatum):"–"]));
-      if(heeftKg)rijen.push(["Totaal","","","",kgTxt(tot),""]);
-      tabel([kop,...rijen],heeftKg?[3.8,1.6,2.4,2,1.4,1.2]:[4,1.8,2.8,2.2,1.3],{header:true});y-=16}
+      const kop=["Art.nr.","Omschrijving","Leverancier","Opmerking","Voorraad"].concat(heeftKg?["Kilo's"]:[]).concat(["Geteld op"]);
+      const rijen=grp[g].map((it,i)=>[it.artnr||it.code||"–",it.naam,it.lev||"–",it.opm||it.info||"–",vrdTxt(it,vrdStand(it))].concat(heeftKg?[kgR[i]!=null?kgTxt(kgR[i]):"–"]:[]).concat([it.telDatum?shortDate(it.telDatum):"–"]));
+      if(heeftKg)rijen.push(["","Totaal","","","",kgTxt(tot),""]);
+      tabel([kop,...rijen],heeftKg?[1.2,3.2,2.4,2.4,1.9,1.2,1.2]:[1.2,3.4,2.6,2.6,2,1.2],{header:true});y-=16}
     alinea(`Totaal ${vr.length} producten. De voorraad is de laatste telling plus leveringen en min het verbruik uit het logboek sindsdien.`)}
   if(deel("voorraad")&&!opt.lijst){meld("Voorraad…");kop1("Voorraad · stand op "+longDate(today()));const vr=vrdSorted();
     if(!vr.length)alinea("Nog geen producten in de voorraad.");else
@@ -3580,28 +3580,48 @@ function vrdBlank(){return {id:null,naam:"",keys:[],kleur:"alle",per:10,min:"",t
 function vrdOpen(id){if(vrdDirty)return vraagOpslaan("voorraad",()=>vrdOpen(id));const x=vrdRows.find(r=>r.id===id);
   vrdEdit=x?{...x,keys:x.eigen?[]:vrdN(x).keys,min:vrdN(x).min,per:vrdN(x).per,mutaties:undefined}:vrdBlank();vrdDel=false;vrdErr="";vrdMsg="";renderVoorraad();if(innerWidth<900)setTimeout(()=>{const f=$("#vrdForm");if(f)f.scrollIntoView({behavior:"smooth",block:"start"})},30)}
 const VRD_STD=()=>[
-  ["Primer Likapal AC-Walzisolierung wit",["primer"],"wit",{code:"20-124-900",info:"blik 25 kg"}],
-  ["Primer Likapal AC-Walzisolierung zwart",["primer"],"zwart",{info:"blik 25 kg"}],
-  ["Grondlak Likapal UV-Walzgrund wit",["grondlak"],"wit",{code:"31-124-910",info:"blik 30 kg"}],
-  ["Grondlak Likapal UV-Walzgrund zwart",["grondlak"],"zwart",{code:"31-124-905",info:"blik 30 kg"}],
-  ["Deklak Likapal UV-Decklack RAL 9010",["deklak"],"wit",{code:"33-124-9010-1",info:"blik 30 kg"}],
-  ["Deklak zwart (RAL 9005)",["deklak"],"zwart"],
+  ["AC lak RAL 9010",["primer"],"wit",{code:"20-124-900",info:"blik 25 kg",artnr:"07-0101",lev:"LS Industrielacke (4050)",opm:"LS 20-124-900 weiss"}],
+  ["AC-Walzisolierung schwarz",["primer"],"zwart",{code:"20-124-905",info:"blik 25 kg",artnr:"07-0109",lev:"LS Industrielacke (4050)",opm:"LS-20-124-905"}],
+  ["UV Grondlak wit",["grondlak"],"wit",{code:"31-124-910",info:"blik 30 kg",artnr:"07-0102",lev:"LS Industrielacke (4050)",opm:"LS-31-124-910"}],
+  ["UV Walzgrund schwarz",["grondlak"],"zwart",{code:"31-124-905",info:"blik 30 kg",artnr:"07-0111",lev:"LS Industrielacke (4050)",opm:"LS-31-124-905"}],
+  ["UV Aflak RAL 9010-1",["deklak"],"wit",{code:"33-124-9010-1",info:"blik 30 kg",artnr:"07-0103",lev:"LS Industrielacke (4050)",opm:"LS-33-124-9010-1"}],
+  ["UV Decklack Ton Schwarz",["deklak"],"zwart",{code:"33-124-9005-1",info:"blik 30 kg",artnr:"07-0112",lev:"LS Industrielacke (4050)",opm:"LS-33-124-9005-1"}],
   ["Verdunner InterCheM TM22",["tm22"],"alle",{info:"jerrycan"}],
-  ["Verharder Likapal AC/PU-Härter",[],"alle",{eigen:true,eenheid:"blikken",opMat:true,code:"28-500-02",info:"blik 2,5 kg"}],
-  ["Grondverf Likapal Hydro-Isolierfüller wit",[],"alle",{eigen:true,eenheid:"kannen",opMat:false,code:"11-124-900-1",info:"kan 2 kg · grondverf wit"}],
-  ["Grondverf Likapal Hydro-Grondlak zwart",[],"alle",{eigen:true,eenheid:"kannen",opMat:false,code:"11-124-905",info:"kan 2 kg · grondverf zwart"}],
-  ["Lak Likapal Hydro-Streichlack zijdemat RAL 9010",[],"alle",{eigen:true,eenheid:"kannen",opMat:false,code:"13-124-9010-1",info:"kan 2 kg · lak wit"}],
-  ["Lak Likapal Hydro-Streichlack mat RAL 9005",[],"alle",{eigen:true,eenheid:"kannen",opMat:false,code:"13-124-9005-1",info:"kan 2 kg · lak zwart"}],
-  ["Kwast Flensburg 2110 1 inch",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,code:"8403570",info:"platte kwast 1\" (25 mm) · per stuk"}],
-  ["Verfbak transparant",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"rolbak · per stuk"}],
+  ["AC härter",[],"alle",{eigen:true,eenheid:"blikken",opMat:true,code:"28-500-02",info:"blik 2,5 kg",artnr:"07-0100",lev:"LS Industrielacke (4050)",opm:"LS 28-500-02",was:["Verharder Likapal AC/PU-Härter"]}],
+  ["Hydro-isolierfuller weiss",[],"alle",{eigen:true,eenheid:"kannen",opMat:false,code:"11-124-900-1",info:"kan 2 kg · grondverf wit",artnr:"07-0210",lev:"LS Industrielacke (4050)",opm:"LS-11-124-900-1",was:["Grondverf Likapal Hydro-Isolierfüller wit"]}],
+  ["Hydro Grondlak zwart",[],"alle",{eigen:true,eenheid:"kannen",opMat:false,code:"11-124-905",info:"kan 2 kg · grondverf zwart",artnr:"07-0200",lev:"LS Industrielacke (4050)",opm:"LS-11-124-905",was:["Grondverf Likapal Hydro-Grondlak zwart"]}],
+  ["Hydro Streichlak seidenmatt",[],"alle",{eigen:true,eenheid:"kannen",opMat:false,code:"13-124-9010-1",info:"kan 2 kg · lak wit",artnr:"07-0211",lev:"LS Industrielacke (4050)",opm:"LS-13-124-9010-1",was:["Lak Likapal Hydro-Streichlack zijdemat RAL 9010"]}],
+  ["Hydro Streichlak zwart",[],"alle",{eigen:true,eenheid:"kannen",opMat:false,code:"13-124-9005-1",info:"kan 2 kg · lak zwart",artnr:"07-0201",lev:"LS Industrielacke (4050)",opm:"LS-13-124-9005",was:["Lak Likapal Hydro-Streichlack mat RAL 9005"]}],
+  ["Sealer blanke spuitlak",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,artnr:"06-0101",lev:"LS Industrielacke (4050)",opm:"LS-22-414-01"}],
+  ["Ral 9010 spuitlak",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,artnr:"06-0102",lev:"LS Industrielacke (4050)",opm:"LS-23-414-90"}],
+  ["UV-primer farblos",[],"alle",{eigen:true,eenheid:"blikken",opMat:false,auto:true,artnr:"07-0105",lev:"LS Industrielacke (4050)",opm:"LS 30-124-30"}],
+  ["UV Walzgrund farblos",[],"alle",{eigen:true,eenheid:"blikken",opMat:false,auto:true,artnr:"07-0106",lev:"LS Industrielacke (4050)",opm:"LS-30-124-01"}],
+  ["UV Decklack farblos",[],"alle",{eigen:true,eenheid:"blikken",opMat:false,auto:true,artnr:"07-0107",lev:"LS Industrielacke (4050)",opm:"LS-32-124-01"}],
+  ["Likapal UV-Porengrund farblos",[],"alle",{eigen:true,eenheid:"blikken",opMat:false,auto:true,artnr:"07-0120",lev:"LS Industrielacke (4050)",opm:"LS-31-344-01"}],
+  ["Likapal Mattpaste fur UV-lacke",[],"alle",{eigen:true,eenheid:"blikken",opMat:false,auto:true,artnr:"07-0130",lev:"LS Industrielacke (4050)",opm:"LS-80-124-01"}],
+  ["Likapal UV-Decklack 9010",[],"alle",{eigen:true,eenheid:"blikken",opMat:false,auto:true,artnr:"07-0131",lev:"LS Industrielacke (4050)",opm:"LS-33-124-9010-M"}],
+  ["Likapal UV-Decklack Farblos sm",[],"alle",{eigen:true,eenheid:"blikken",opMat:false,auto:true,artnr:"07-0132",lev:"LS Industrielacke (4050)",opm:"LS-31-344-01"}],
+  ["Flensburg platte kwast 2110-1",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,code:"8403570",info:"per stuk",artnr:"21-0334",lev:"Versluis Paint (5791)",was:["Kwast Flensburg 2110 1 inch"]}],
+  ["Binnenbak tbv verfbak (15x29)",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"per stuk",artnr:"21-0335",lev:"Versluis Paint (5791)",was:["Verfbak transparant"]}],
+  ["Veba Radiator kwast 68-2",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"per stuk",artnr:"21-0336",lev:"Versluis Paint (5791)"}],
   ["Scotch-Brite schuurvlies rol (rood)",[],"alle",{eigen:true,eenheid:"meter",cm:true,opMat:false,auto:true,info:"schuurvlies op rol · per meter, invullen in cm"}],
-  ["Chemisch afval (volle tonnen)",[],"alle",{eigen:true,eenheid:"tonnen",opMat:false,auto:true,afval:"vol",info:"volle tonnen, klaar om op te halen"}],
-  ["Chemisch afval: lege tonnen",[],"alle",{eigen:true,eenheid:"tonnen",opMat:false,auto:true,afval:"leeg",info:"lege tonnen op voorraad"}],
-  ["Schuurpapier Ekamant EKA 3001 N 500",["p500","a500"],"alle",{code:"EKA 3001 N 500",info:"vel 1350 × 2620 mm"}],
-  ["Schuurpapier Ekamant EKA 3001 N 360",["p360","a360"],"alle",{code:"EKA 3001 N 360",info:"vel 1350 × 2620 mm"}],
-  ["Schuurpapier Ekamant EKA Black 220",["p220","a220"],"alle",{info:"antistatic"}],
-  ["Schuurpapier Ekamant EKA Black 150",["p150","a150"],"alle",{info:"antistatic"}],
-  ["Schuurband Ekamant EKA Black 100",["p100","a100"],"alle",{code:"EKA BLACK 100",info:"band 150 × 4800 mm"}]];
+  ["Butylacethaat",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,artnr:"21-0310",lev:"InterChem (3250)",opm:"Milieutoeslag 5%"}],
+  ["Dekseldrum",[],"alle",{eigen:true,eenheid:"tonnen",opMat:false,auto:true,afval:"leeg",artnr:"21-0350",lev:"InterChem (3250)",opm:"afvoer chemisch afval",info:"lege tonnen op voorraad",was:["Chemisch afval: lege tonnen"]}],
+  ["Dop drum",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,afval:"leeg",artnr:"21-0351",lev:"InterChem (3250)",opm:"afvoer chemisch afval"}],
+  ["Chemisch afval VL",[],"alle",{eigen:true,eenheid:"tonnen",opMat:false,auto:true,afval:"vol",artnr:"21-0360",lev:"InterChem (3250)",opm:"verf + lijmresten",info:"volle tonnen, klaar om op te halen",was:["Chemisch afval (volle tonnen)"]}],
+  ["Chemisch afval VO",[],"alle",{eigen:true,eenheid:"tonnen",opMat:false,auto:true,afval:"vol",artnr:"21-0361",lev:"InterChem (3250)",opm:"Vervuild oplosmiddel"}],
+  ["Eka 3001N Afm 1350x2620 K500",["p500","a500"],"alle",{code:"EKA 3001 N 500",info:"vel 1350 × 2620 mm",artnr:"21-0025",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["Eka 3001N Afm 1350x2620 K360",["p360","a360"],"alle",{code:"EKA 3001 N 360",info:"vel 1350 × 2620 mm",artnr:"21-0033",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["Ekablack Afm 1350x2620 K220",["p220","a220"],"alle",{info:"vel 1350 × 2620 mm",artnr:"21-0029",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["Ekablack Afm 1350x2620 K150",["p150","a150"],"alle",{info:"vel 1350 × 2620 mm",artnr:"21-0032",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["Ekablack Afm 150x4800 K100",["p100","a100"],"alle",{code:"EKA BLACK 100",info:"band 150 × 4800 mm",artnr:"21-0030",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["Ekablack Afm 1350x2620 K100",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"vel 1350 × 2620 mm",artnr:"21-0031",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["BS 118 Afm 1350x2620 K120",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"vel 1350 × 2620 mm",artnr:"21-0026",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["BS 118 Afm 1380x2150 K50",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"vel 1380 × 2150 mm",artnr:"21-0027",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["BS 118 AFM. 130x2570 K 80",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"band 130 × 2570 mm",artnr:"21-0028",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["Arkfeo Afm 1380x2150 K 40",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"vel 1380 × 2150 mm",artnr:"21-0035",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["Arkfeo Afm 1380x2150 K 60",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"vel 1380 × 2150 mm",artnr:"21-0036",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}],
+  ["Arkfeo Afm 1350x2620 K 80",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"vel 1350 × 2620 mm",artnr:"21-0037",lev:"Ekamant GmbH (2067)",opm:"Schuurbanden"}]];
 // eenmalig: bestaande producten de etiketnaam, code en maat geven
 let vrdEtBezig=false;
 async function vrdEtiketten(){if(vrdEtBezig)return;vrdEtBezig=true;
@@ -3609,10 +3629,13 @@ async function vrdEtiketten(){if(vrdEtBezig)return;vrdEtBezig=true;
     const st=VRD_STD().find(([n,k,kl,ex])=>ex&&ex.eigen?(r.eigen&&ex.code&&(r.code===ex.code||/verharder/i.test(r.naam||""))):(!r.eigen&&vrdN(r).keys.join()===k.join()&&(kl==="alle"||(r.kleur||"alle")===kl||(kl==="wit"&&k[0]==="grondlak"&&(r.kleur||"alle")==="alle"))));
     const v={etiketV:1};if(st&&st[3]){const [n,k,kl,ex]=st;v.naam=n;if(ex&&ex.code)v.code=ex.code;if(ex&&ex.info)v.info=ex.info;if(k[0]==="grondlak")v.kleur=kl}
     r.etiketV=1;await vrdBewaar(r,v)}
+    for(const r of vrdRows){if(r.formV===1)continue;const st=VRD_STD().find(x=>vrdHeeftStdR(r,x));if(!st)continue;const [n,,kl,ex]=st;const v={formV:1,naam:n};
+      ["artnr","lev","opm","info","afval"].forEach(k=>{if(ex[k]!=null)v[k]=ex[k]});if(ex.code&&!r.code)v.code=ex.code;Object.assign(r,v);await vrdBewaar(r,v)}
     for(const r of vrdRows){if(r.eigen&&r.code&&ETIKET.has(r.code)&&r.hydroV!==1){r.hydroV=1;r.opMat=false;await vrdBewaar(r,{opMat:false,hydroV:1})}}
     for(const r of vrdRows){if(!r.eigen&&r.primerV!==1&&vrdN(r).keys.join()==="primer"&&(r.kleur||"alle")==="alle"){r.primerV=1;r.kleur="wit";await vrdBewaar(r,{kleur:"wit",primerV:1})}}}catch(e){}
   vrdEtBezig=false;if(tab==="voorraad"&&!vrdDirty)renderVoorraad();syncEigenMats()}
-const vrdHeeftStd=([n,k,kl,ex])=>vrdRows.some(r=>ex&&ex.eigen?(r.eigen&&(r.naam===n||(ex.code&&r.code===ex.code))):(!r.eigen&&vrdN(r).keys.join()===k.join()&&(kl==="alle"||(r.kleur||"alle")===kl)));
+const vrdHeeftStdR=(r,[n,k,kl,ex])=>(ex&&ex.eigen?(r.eigen&&(r.naam===n||(ex.was||[]).includes(r.naam)||(ex.code&&r.code===ex.code)||(ex.artnr&&r.artnr===ex.artnr))):(!r.eigen&&vrdN(r).keys.join()===k.join()&&(kl==="alle"||(r.kleur||"alle")===kl)));
+const vrdHeeftStd=x=>vrdRows.some(r=>vrdHeeftStdR(r,x));
 const vrdOntbreekt=()=>VRD_STD().filter(x=>!vrdHeeftStd(x));
 let vrdStdBezig=false;
 async function vrdStandaard(alleen){if(vrdStdBezig)return;vrdStdBezig=true;const mis=vrdOntbreekt().filter(x=>!alleen||x[0]===alleen);let i=vrdRows.length;
@@ -3626,8 +3649,8 @@ function renderVoorraad(){const el=$("#vrdView");const rows=vrdSorted(),r=vrdEdi
     <div class="vrd-lt" id="vrdLt">Levertijd lak <b>${vrdInst.levertijd} weken</b> · schuurpapier <b>${vrdInst.levertijdS} weken</b> · marge <b>${vrdInst.marge} week</b> <button type="button" class="linkbtn" id="vrdLtEdit">Wijzigen</button></div></div>
     <button class="btn primary" type="button" id="vrdNew">+ Product toevoegen</button></div>
   ${vrdKiezen?`<div class="section vrd-kies"><h3>Product toevoegen</h3><p class="hint" style="font-family:var(--f-body);margin:0 0 8px">Vaste producten (✓ = staat al in de lijst):</p><div class="vrd-kies-lijst">${VRD_STD().map(x=>vrdHeeftStd(x)?`<button type="button" class="btn vrd-al" disabled>✓ ${esc(x[0])}</button>`:`<button type="button" class="btn" data-vstd="${esc(x[0])}">+ ${esc(x[0])}</button>`).join("")}</div><div class="vrd-kies-lijst" style="margin-top:10px"><button type="button" class="btn primary" id="vrdEigen">+ Eigen product maken</button><button type="button" class="btn" id="vrdKiesNee">Annuleren</button></div></div>`:""}
-  <div class="section"><div class="vrd-bovenbalk"><label class="inp st-zoek vrd-zoek"><span class="unit">Zoek</span><input id="vrdZoek" type="search" placeholder="Zoek product, art.nr. of kleur" autocomplete="off" value="${esc(window._vrdQ||"")}"></label><button type="button" class="btn" id="vrdExcel">Naar Excel</button><button type="button" class="btn primary" id="vrdLijstMail">Lijst naar administratie</button></div><div class="vrd-weerg" role="group" aria-label="Weergave"><button type="button" data-vw="fotos" aria-pressed="${vrdWeerg()==="fotos"}">Foto\u2019s</button><button type="button" data-vw="lijst" aria-pressed="${vrdWeerg()!=="fotos"}">Hele lijst</button></div><ul class="vrd-lijst${vrdWeerg()==="fotos"?" tegels":""}">${rows.map(it=>{const s=vrdStand(it),n=vrdN(it),laag=vrdLaag(it);return `<li data-zoek="${esc([it.naam,it.code,it.info,it.kleur].join(" ").toLowerCase())}"><button type="button" data-vid="${esc(it.id)}" aria-current="${!!r&&it.id===r.id}" class="${laag?"laag":""}">
-      <span class="vrd-n">${!it.foto&&vrdWeerg()==="fotos"?`<span class="vrd-mini vrd-geenfoto" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></span>`:""}${it.foto?`<img class="vrd-mini" data-vfoto="${esc(it.foto)}" alt="Foto ${esc(it.naam)}" src="${fotoCache[it.foto]||"data:image/gif;base64,R0lGODlhAQABAAAAACw="}">`:""}<b>${esc(it.naam)}</b>${it.code?`<span>art. ${esc(it.code)}</span>`:""}<span>${it.info?esc(it.info)+(!n.schuur&&!n.eigen&&it.kleur&&it.kleur!=="alle"?" · "+it.kleur:""):n.keys.length?esc(n.sub)+(!n.schuur&&it.kleur&&it.kleur!=="alle"?" · "+it.kleur:""):"niet gekoppeld"}</span></span>
+  <div class="section"><div class="vrd-bovenbalk"><label class="inp st-zoek vrd-zoek"><span class="unit">Zoek</span><input id="vrdZoek" type="search" placeholder="Zoek product, art.nr. of kleur" autocomplete="off" value="${esc(window._vrdQ||"")}"></label><button type="button" class="btn" id="vrdExcel">Naar Excel</button><button type="button" class="btn primary" id="vrdLijstMail">Lijst naar administratie</button></div><div class="vrd-weerg" role="group" aria-label="Weergave"><button type="button" data-vw="fotos" aria-pressed="${vrdWeerg()==="fotos"}">Foto\u2019s</button><button type="button" data-vw="lijst" aria-pressed="${vrdWeerg()!=="fotos"}">Hele lijst</button></div><ul class="vrd-lijst${vrdWeerg()==="fotos"?" tegels":""}">${rows.map(it=>{const s=vrdStand(it),n=vrdN(it),laag=vrdLaag(it);return `<li data-zoek="${esc([it.naam,it.code,it.artnr,it.lev,it.opm,it.info,it.kleur].join(" ").toLowerCase())}"><button type="button" data-vid="${esc(it.id)}" aria-current="${!!r&&it.id===r.id}" class="${laag?"laag":""}">
+      <span class="vrd-n">${!it.foto&&vrdWeerg()==="fotos"?`<span class="vrd-mini vrd-geenfoto" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></span>`:""}${it.foto?`<img class="vrd-mini" data-vfoto="${esc(it.foto)}" alt="Foto ${esc(it.naam)}" src="${fotoCache[it.foto]||"data:image/gif;base64,R0lGODlhAQABAAAAACw="}">`:""}<b>${esc(it.naam)}</b>${it.artnr||it.code?`<span>art. ${esc(it.artnr||it.code)}${it.lev?" · "+esc(it.lev.replace(/\s*\(\d+\)$/,"")):""}</span>`:""}<span>${it.info?esc(it.info)+(!n.schuur&&!n.eigen&&it.kleur&&it.kleur!=="alle"?" · "+it.kleur:""):n.keys.length?esc(n.sub)+(!n.schuur&&it.kleur&&it.kleur!=="alle"?" · "+it.kleur:""):"niet gekoppeld"}</span></span>
       <span class="vrd-s"><b class="${window._vrdTel?"":"telop"}" data-n="${s}">${f1(s)}</b> ${vrdEenh(it,s)}${n.schuur?`<span>${Math.round(s*n.per)} stuks</span>`:""}</span>
       <span class="vrd-c">${(()=>{const bp=vrdBestelpunt(it),bd=vrdBestelDatum(it),w=vrdWekenOver(it);
         if(!(bp>0))return "<i>Nog geen verbruik bekend · tik om een minimum in te stellen</i>";
@@ -3646,7 +3669,10 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
       ${r.eigen?"":rn.schuur?`<div class="field"><label for="vrd-per">Stuks per bundel</label><div class="inp"><input id="vrd-per" type="number" inputmode="numeric" min="1" step="1" value="${esc(r.per||10)}"></div></div>`
         :`<div class="field"><label for="vrd-kleur">Welke lak</label><select id="vrd-kleur" class="vrd-sel">${Object.entries(VRD_KLEUR).map(([k,t])=>`<option value="${k}"${(r.kleur||"alle")===k?" selected":""}>${t}</option>`).join("")}</select></div>`}
       <div class="field"><label for="vrd-min">Minimale voorraad (${rn.meer})</label><div class="inp"><input id="vrd-min" type="number" inputmode="decimal" min="0" step="${rn.schuur?1:0.5}" value="${esc(r.min||"")}" placeholder="bijv. ${rn.schuur?3:4}"></div>${orig&&vrdPerWeek(orig)?`<span class="hint" style="font-family:var(--f-body)">Verbruik ± ${vrdTxt(orig,vrdPerWeek(orig))} per week. Om de ${vrdLt(orig)} weken levertijd + ${vrdInst.marge} week marge te overbruggen is ${vrdTxt(orig,vrdPerWeek(orig)*(vrdLt(orig)+(+vrdInst.marge||0)))} nodig. Er wordt besteld onder het hoogste van de twee.</span>`:""}</div>
-      <div class="field"><label for="vrd-code">Productcode / artikelnummer</label><div class="inp"><input id="vrd-code" value="${esc(r.code||"")}" placeholder="optioneel" autocomplete="off"></div></div>
+      <div class="field"><label for="vrd-artnr">Artikelnummer (eigen)</label><div class="inp"><input id="vrd-artnr" value="${esc(r.artnr||"")}" placeholder="bijv. 07-0101" autocomplete="off"></div></div>
+      <div class="field"><label for="vrd-lev">Leverancier</label><div class="inp"><input id="vrd-lev" value="${esc(r.lev||"")}" placeholder="bijv. LS Industrielacke (4050)" autocomplete="off"></div></div>
+      <div class="field"><label for="vrd-opm">Opmerking</label><div class="inp"><input id="vrd-opm" value="${esc(r.opm||"")}" placeholder="bijv. LS-31-124-910" autocomplete="off"></div></div>
+      <div class="field"><label for="vrd-code">Code fabrikant</label><div class="inp"><input id="vrd-code" value="${esc(r.code||"")}" placeholder="optioneel" autocomplete="off"></div></div>
       <div class="field"><label>Productfoto</label><div class="vrd-foto" id="vrdFoto"></div><input type="file" id="vrdCam" accept="image/*" capture="environment" hidden><input type="file" id="vrdGal" accept="image/*" hidden></div>
       ${isNew?`<div class="field"><label for="vrd-tel">Huidige voorraad (${rn.schuur?"stuks":rn.meer})</label><div class="inp"><input id="vrd-tel" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(r.telAantal||"")}" placeholder="geteld aantal"></div></div>`:""}
     </div></div>
@@ -3689,7 +3715,7 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
     im.onclick=ev=>{ev.stopPropagation();ev.preventDefault();const d=fotoCache[id];if(d)toonFoto(d)}});
   if(!r)return;
   const touch=()=>{vrdDirty=true;vrdErr="";const s=$("#vrdSave");if(s)s.disabled=false};
-  [["vrd-naam","naam"],["vrd-code","code"],["vrd-kleur","kleur"],["vrd-per","per"],["vrd-min","min"],["vrd-tel","telAantal"]].forEach(([i,k])=>{const x=$("#"+i);if(x)x.oninput=x.onchange=()=>{r[k]=x.value;touch()}});
+  [["vrd-naam","naam"],["vrd-code","code"],["vrd-artnr","artnr"],["vrd-lev","lev"],["vrd-opm","opm"],["vrd-kleur","kleur"],["vrd-per","per"],["vrd-min","min"],["vrd-tel","telAantal"]].forEach(([i,k])=>{const x=$("#"+i);if(x)x.oninput=x.onchange=()=>{r[k]=x.value;touch()}});
   const fotoBox=()=>{const fb=$("#vrdFoto");if(!fb)return;const d=r.fotoData||(r.foto&&fotoCache[r.foto]);
     fb.innerHTML=(d?`<div class="st-thumb edit"><img src="${d}" alt="Productfoto" id="vrdFotoImg"><button type="button" class="st-fx" id="vrdFotoWeg" aria-label="Foto verwijderen">×</button></div>`:r.foto?`<span class="hint">laden…</span>`:"")+`<button type="button" class="btn" id="vrdCamBtn">📷 ${d?"Andere foto":"Foto maken"}</button><button type="button" class="btn" id="vrdGalBtn">Uit galerij</button>`;
     const im=$("#vrdFotoImg");if(im)im.onclick=()=>toonFoto(d);const w=$("#vrdFotoWeg");if(w)w.onclick=async()=>{if(orig&&orig.foto){const oudF=orig.foto;if(await vrdBewaar(orig,{foto:null})){try{await db.collection("instellingen").doc(oudF).delete()}catch(x){}delete fotoCache[oudF];r.foto=null;vrdMsg="Foto verwijderd."}renderVoorraad();return}r.fotoData=null;r.foto=null;fotoBox()};
@@ -3728,6 +3754,8 @@ async function saveVoorraad(){const r=vrdEdit;if(!r)return;const n=vrdN(r);
     const rec={naam:r.naam.trim(),...(r.eigen?{eigen:true,eenheid:r.eenheid||"stuks",opMat:r.opMat!==false}:{}),keys:r.eigen?[]:n.keys,kleur:n.schuur||r.eigen?"alle":r.kleur||"alle",per:n.schuur?Math.round(+r.per||10):1,min:+r.min||0,
       telAantal:oud?oud.telAantal||0:(n.schuur?(+r.telAantal||0)/(Math.round(+r.per||10)):(+r.telAantal||0)),telDatum:oud?oud.telDatum||today():today(),telT:oud?oud.telT||0:Date.now(),mutaties:oud?oud.mutaties||[]:[],
       volgorde:oud?oud.volgorde??99:vrdRows.length,aangemaakt:oud?oud.aangemaakt||Date.now():Date.now(),bijgewerkt:Date.now()};
+    if(oud)for(const [k,v] of Object.entries(oud))if(!(k in rec)&&k!=="id"&&v!==undefined)rec[k]=v;
+    ["artnr","lev","opm"].forEach(k=>{if(r[k]!=null)rec[k]=String(r[k]).trim()});
     const id=r.id||DOC_ID("vrd_");rec.code=(r.code||"").trim();rec.foto=oud?oud.foto||null:null;
     if(r.fotoData||r.fotoWeg){if(rec.foto){try{await db.collection("instellingen").doc(rec.foto).delete()}catch(x){}delete fotoCache[rec.foto];rec.foto=null}
       if(r.fotoData){const fid=DOC_ID("foto_vrd_");await db.collection("instellingen").doc(fid).set({voorraad:id,data:r.fotoData,aangemaakt:Date.now()});fotoCache[fid]=r.fotoData;rec.foto=fid}}
@@ -3769,8 +3797,8 @@ async function vrdLijstVenster(){const m=$("#modal");let aan="";try{const d=awai
       knop.textContent="✓ Verstuurd naar "+adr;msg.textContent="";tril(35);piep("ok");toast("Voorraadlijst verstuurd naar "+adr)}
     catch(e){knop.disabled=false;zeker=false;knop.textContent="Mislukt, tik om opnieuw te proberen"}}}
 function vrdNaarExcel(){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`,n=x=>x==null?"":String(Math.round(x*10)/10).replace(".",",");
-  const rij=[["Product","Art.nr.","Info","Kleur","Voorraad","Eenheid","Kilo's","Verbruik per week","Nog voor (weken)","Bestellen op","Status"]];
-  vrdSorted().forEach(it=>{const s=vrdStand(it),w=vrdWekenOver(it),bd=vrdBestelDatum(it);rij.push([it.naam,it.code||"",it.info||"",it.kleur||"",n(s),vrdEenh(it,s),n(vrdKg(it)),n(vrdPerWeek(it)),n(w),bd?longDate(bd):"",vrdLaag(it)?(vrdBesteld(it)?"Besteld":"Bestellen"):"Op voorraad"])});
+  const rij=[["Art.nr.","Omschrijving","Leverancier","Opmerking","Code fabrikant","Info","Kleur","Voorraad","Eenheid","Kilo's","Verbruik per week","Nog voor (weken)","Bestellen op","Status"]];
+  vrdSorted().forEach(it=>{const s=vrdStand(it),w=vrdWekenOver(it),bd=vrdBestelDatum(it);rij.push([it.artnr||"",it.naam,it.lev||"",it.opm||"",it.code||"",it.info||"",it.kleur||"",n(s),vrdEenh(it,s),n(vrdKg(it)),n(vrdPerWeek(it)),n(w),bd?longDate(bd):"",vrdLaag(it)?(vrdBesteld(it)?"Besteld":"Bestellen"):"Op voorraad"])});
   const csv="\ufeff"+rij.map(r=>r.map(q).join(";")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="voorraad-lakstraat-"+today()+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast("Voorraadlijst gedownload, opent in Excel")}
 function vrdWeerg(){return window._vrdWeerg||"fotos"}
 function vrdBalk(it,bp,w,laag){const doel=vrdLt(it)+(+vrdInst.marge||0);const f=w!=null?Math.min(1,w/(doel*2.5)):Math.min(1,vrdStand(it)/(bp*2.5||1));
@@ -4047,7 +4075,7 @@ async function start(user){
   unsubs.push(db.collection("instellingen").where(firebase.firestore.FieldPath.documentId(),">=","g").onSnapshot(s=>{
     const docs=s.docs.map(d=>({id:d.id,...d.data()}));
     lampRows=docs.filter(d=>d.id.startsWith("lamp_")); regSheets=docs.filter(d=>d.id.startsWith("reg_"));
-    storingen=docs.filter(d=>d.id.startsWith("stor_")); const tdd=docs.find(d=>d.id==="tdmail"); tdMail=(tdd&&tdd.email)||""; if(tab==="storingen")renderTdMail(); matRows=docs.filter(d=>d.id.startsWith("mat_")); matLoaded=true; krasRows=docs.filter(d=>d.id.startsWith("kras_")); krLoaded=true; {const km=docs.find(d=>d.id==="krmail");krMailAdres=(km&&km.email)||""} vrdRows=docs.filter(d=>d.id.startsWith("vrd_")).map(metEtiket); vrdLoaded=true; syncEigenMats(); if(vrdRows.some(r=>r.etiketV!==1||(r.eigen&&r.code&&ETIKET.has(r.code)&&r.hydroV!==1)))vrdEtiketten();
+    storingen=docs.filter(d=>d.id.startsWith("stor_")); const tdd=docs.find(d=>d.id==="tdmail"); tdMail=(tdd&&tdd.email)||""; if(tab==="storingen")renderTdMail(); matRows=docs.filter(d=>d.id.startsWith("mat_")); matLoaded=true; krasRows=docs.filter(d=>d.id.startsWith("kras_")); krLoaded=true; {const km=docs.find(d=>d.id==="krmail");krMailAdres=(km&&km.email)||""} vrdRows=docs.filter(d=>d.id.startsWith("vrd_")).map(metEtiket); vrdLoaded=true; syncEigenMats(); if(vrdRows.some(r=>r.etiketV!==1||r.formV!==1||(r.eigen&&r.code&&ETIKET.has(r.code)&&r.hydroV!==1)))vrdEtiketten();
       {const auto=vrdOntbreekt().filter(x=>x[3]&&x[3].auto);if(auto.length&&!window._autoStd){window._autoStd=1;(async()=>{for(const a of auto)await vrdStandaard(a[0])})()}} if(tab==="materialen"&&!matDirty)renderMatSheet&&renderMatSheet(); {const vm=docs.find(d=>d.id==="vrdmail");vrdMailAdres=(vm&&vm.email)||"";const vi=docs.find(d=>d.id==="vrdinst");if(vi)vrdInst={levertijd:vi.levertijd??6,levertijdS:vi.levertijdS??3,marge:vi.marge??1}} if(tab==="voorraad"&&!vrdDirty&&!vrdSaving&&!vrdDel&&!typtIn("#vrdView"))renderVoorraad(); vrdBadge(); vrdDagMelding(); if(tab==="krastest"&&!krDirty&&!krSaving&&!krDel&&!typtIn("#krasView"))renderKras();
     if(tab==="materialen"){renderMatList();if(!matDirty&&!matSaving){if(matDraft&&matDraft.id){const r=matRows.find(x=>x.id===matDraft.id);matDraft=r?matFrom(r):null;if(!r)matSel=null}renderMatSheet()}}
     planning=docs.filter(d=>d.id.startsWith("plan_"));
