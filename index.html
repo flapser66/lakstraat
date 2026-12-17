@@ -3644,7 +3644,7 @@ async function vrdStandaard(alleen){if(vrdStdBezig)return;vrdStdBezig=true;const
     const id="vrd_std_"+(keys.length?keys.join("_"):naam.replace(/[^a-z0-9]+/gi,"_").toLowerCase())+"_"+kleur;if(vrdRows.some(r=>r.id===id)||vrdHeeftStd([naam,keys,kleur,ex]))continue;
     const ref=db.collection("instellingen").doc(id);if((await ref.get()).exists)continue;await ref.set(rec);vrdRows=vrdRows.filter(r=>r.id!==id).concat([metEtiket({id,...rec})])}}catch(e){vrdErr=saveErr(e)}vrdStdBezig=false;vrdKiezen=false;syncEigenMats();renderVoorraad()}
 const VRD_CATS=["Lak","Schuurbanden","Kwasten en bakjes","Chemisch afval","Overig"];
-const vrdCat=it=>{const t=(it.naam+" "+(it.opm||"")).toLowerCase();if(it.afval)return "Chemisch afval";if(/kwast|bak\b|binnenbak|verfbak/.test(t))return "Kwasten en bakjes";if(/schuur|scotch|eka|arkfeo|bs 118/.test(t))return "Schuurbanden";
+const vrdCat=it=>{const t=(it.naam+" "+(it.opm||"")).toLowerCase();if(it.afval)return "Chemisch afval";if(/kwast|bak\b|binnenbak|verfbak|scotch/.test(t))return "Kwasten en bakjes";if(/schuur|scotch|eka|arkfeo|bs 118/.test(t))return "Schuurbanden";
   if(/(4050)|likapal|lak|grond|primer|härter|harter|walz|sealer|hydro|uv|butyl|verdun/.test(t+" "+(it.lev||""))||(it.keys||[]).includes("tm22"))return "Lak";return "Overig"};
 function renderVoorraad(){const el=$("#vrdView");const rows=vrdSorted(),r=vrdEdit,isNew=r&&!r.id,orig=r&&r.id&&vrdRows.find(x=>x.id===r.id);const mis=vrdLoaded?vrdOntbreekt():[];
   const rn=r?vrdN(r):null;
