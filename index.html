@@ -3586,7 +3586,7 @@ const VRD_STD=()=>[
   ["UV Walzgrund schwarz",["grondlak"],"zwart",{code:"31-124-905",info:"blik 30 kg",artnr:"07-0111",lev:"LS Industrielacke (4050)",opm:"LS-31-124-905"}],
   ["UV Aflak RAL 9010-1",["deklak"],"wit",{code:"33-124-9010-1",info:"blik 30 kg",artnr:"07-0103",lev:"LS Industrielacke (4050)",opm:"LS-33-124-9010-1"}],
   ["UV Decklack Ton Schwarz",["deklak"],"zwart",{code:"33-124-9005-1",info:"blik 30 kg",artnr:"07-0112",lev:"LS Industrielacke (4050)",opm:"LS-33-124-9005-1"}],
-  ["Verdunner InterCheM TM22",["tm22"],"alle",{info:"jerrycan"}],
+  ["Butylacethaat",["tm22"],"alle",{info:"jerrycan · verdunner TM22",artnr:"21-0310",lev:"InterChem (3250)",opm:"Milieutoeslag 5%"}],
   ["AC härter",[],"alle",{eigen:true,eenheid:"blikken",opMat:true,code:"28-500-02",info:"blik 2,5 kg",artnr:"07-0100",lev:"LS Industrielacke (4050)",opm:"LS 28-500-02",was:["Verharder Likapal AC/PU-Härter"]}],
   ["Hydro-isolierfuller weiss",[],"alle",{eigen:true,eenheid:"kannen",opMat:false,code:"11-124-900-1",info:"kan 2 kg · grondverf wit",artnr:"07-0210",lev:"LS Industrielacke (4050)",opm:"LS-11-124-900-1",was:["Grondverf Likapal Hydro-Isolierfüller wit"]}],
   ["Hydro Grondlak zwart",[],"alle",{eigen:true,eenheid:"kannen",opMat:false,code:"11-124-905",info:"kan 2 kg · grondverf zwart",artnr:"07-0200",lev:"LS Industrielacke (4050)",opm:"LS-11-124-905",was:["Grondverf Likapal Hydro-Grondlak zwart"]}],
@@ -3605,7 +3605,6 @@ const VRD_STD=()=>[
   ["Binnenbak tbv verfbak (15x29)",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"per stuk",artnr:"21-0335",lev:"Versluis Paint (5791)",was:["Verfbak transparant"]}],
   ["Veba Radiator kwast 68-2",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,info:"per stuk",artnr:"21-0336",lev:"Versluis Paint (5791)"}],
   ["Scotch-Brite schuurvlies rol (rood)",[],"alle",{eigen:true,eenheid:"meter",cm:true,opMat:false,auto:true,info:"schuurvlies op rol · per meter, invullen in cm"}],
-  ["Butylacethaat",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,artnr:"21-0310",lev:"InterChem (3250)",opm:"Milieutoeslag 5%"}],
   ["Dekseldrum",[],"alle",{eigen:true,eenheid:"tonnen",opMat:false,auto:true,afval:"leeg",artnr:"21-0350",lev:"InterChem (3250)",opm:"afvoer chemisch afval",info:"lege tonnen op voorraad",was:["Chemisch afval: lege tonnen"]}],
   ["Dop drum",[],"alle",{eigen:true,eenheid:"stuks",opMat:false,auto:true,afval:"leeg",artnr:"21-0351",lev:"InterChem (3250)",opm:"afvoer chemisch afval"}],
   ["Chemisch afval VL",[],"alle",{eigen:true,eenheid:"tonnen",opMat:false,auto:true,afval:"vol",artnr:"21-0360",lev:"InterChem (3250)",opm:"verf + lijmresten",info:"volle tonnen, klaar om op te halen",was:["Chemisch afval (volle tonnen)"]}],
@@ -3629,7 +3628,8 @@ async function vrdEtiketten(){if(vrdEtBezig)return;vrdEtBezig=true;
     const st=VRD_STD().find(([n,k,kl,ex])=>ex&&ex.eigen?(r.eigen&&ex.code&&(r.code===ex.code||/verharder/i.test(r.naam||""))):(!r.eigen&&vrdN(r).keys.join()===k.join()&&(kl==="alle"||(r.kleur||"alle")===kl||(kl==="wit"&&k[0]==="grondlak"&&(r.kleur||"alle")==="alle"))));
     const v={etiketV:1};if(st&&st[3]){const [n,k,kl,ex]=st;v.naam=n;if(ex&&ex.code)v.code=ex.code;if(ex&&ex.info)v.info=ex.info;if(k[0]==="grondlak")v.kleur=kl}
     r.etiketV=1;await vrdBewaar(r,v)}
-    for(const r of vrdRows){if(r.formV===1)continue;const st=VRD_STD().find(x=>vrdHeeftStdR(r,x));if(!st)continue;const [n,,kl,ex]=st;const v={formV:1,naam:n};
+    {const dub=vrdRows.find(r=>r.eigen&&r.naam==="Butylacethaat"&&!(+r.telAantal>0));if(dub&&vrdRows.some(r=>!r.eigen&&(r.keys||[]).includes("tm22"))){window._stilWeg=1;try{await db.collection("instellingen").doc(dub.id).delete()}catch(e){}window._stilWeg=0;vrdRows=vrdRows.filter(r=>r!==dub)}}
+    for(const r of vrdRows){if(r.formV===2)continue;const st=VRD_STD().find(x=>vrdHeeftStdR(r,x));if(!st)continue;const [n,,kl,ex]=st;const v={formV:2,naam:n};
       ["artnr","lev","opm","info","afval"].forEach(k=>{if(ex[k]!=null)v[k]=ex[k]});if(ex.code&&!r.code)v.code=ex.code;Object.assign(r,v);await vrdBewaar(r,v)}
     for(const r of vrdRows){if(r.eigen&&r.code&&ETIKET.has(r.code)&&r.hydroV!==1){r.hydroV=1;r.opMat=false;await vrdBewaar(r,{opMat:false,hydroV:1})}}
     for(const r of vrdRows){if(!r.eigen&&r.primerV!==1&&vrdN(r).keys.join()==="primer"&&(r.kleur||"alle")==="alle"){r.primerV=1;r.kleur="wit";await vrdBewaar(r,{kleur:"wit",primerV:1})}}}catch(e){}
@@ -4075,7 +4075,7 @@ async function start(user){
   unsubs.push(db.collection("instellingen").where(firebase.firestore.FieldPath.documentId(),">=","g").onSnapshot(s=>{
     const docs=s.docs.map(d=>({id:d.id,...d.data()}));
     lampRows=docs.filter(d=>d.id.startsWith("lamp_")); regSheets=docs.filter(d=>d.id.startsWith("reg_"));
-    storingen=docs.filter(d=>d.id.startsWith("stor_")); const tdd=docs.find(d=>d.id==="tdmail"); tdMail=(tdd&&tdd.email)||""; if(tab==="storingen")renderTdMail(); matRows=docs.filter(d=>d.id.startsWith("mat_")); matLoaded=true; krasRows=docs.filter(d=>d.id.startsWith("kras_")); krLoaded=true; {const km=docs.find(d=>d.id==="krmail");krMailAdres=(km&&km.email)||""} vrdRows=docs.filter(d=>d.id.startsWith("vrd_")).map(metEtiket); vrdLoaded=true; syncEigenMats(); if(vrdRows.some(r=>r.etiketV!==1||r.formV!==1||(r.eigen&&r.code&&ETIKET.has(r.code)&&r.hydroV!==1)))vrdEtiketten();
+    storingen=docs.filter(d=>d.id.startsWith("stor_")); const tdd=docs.find(d=>d.id==="tdmail"); tdMail=(tdd&&tdd.email)||""; if(tab==="storingen")renderTdMail(); matRows=docs.filter(d=>d.id.startsWith("mat_")); matLoaded=true; krasRows=docs.filter(d=>d.id.startsWith("kras_")); krLoaded=true; {const km=docs.find(d=>d.id==="krmail");krMailAdres=(km&&km.email)||""} vrdRows=docs.filter(d=>d.id.startsWith("vrd_")).map(metEtiket); vrdLoaded=true; syncEigenMats(); if(vrdRows.some(r=>r.etiketV!==1||r.formV!==2||(r.eigen&&r.code&&ETIKET.has(r.code)&&r.hydroV!==1)))vrdEtiketten();
       {const auto=vrdOntbreekt().filter(x=>x[3]&&x[3].auto);if(auto.length&&!window._autoStd){window._autoStd=1;(async()=>{for(const a of auto)await vrdStandaard(a[0])})()}} if(tab==="materialen"&&!matDirty)renderMatSheet&&renderMatSheet(); {const vm=docs.find(d=>d.id==="vrdmail");vrdMailAdres=(vm&&vm.email)||"";const vi=docs.find(d=>d.id==="vrdinst");if(vi)vrdInst={levertijd:vi.levertijd??6,levertijdS:vi.levertijdS??3,marge:vi.marge??1}} if(tab==="voorraad"&&!vrdDirty&&!vrdSaving&&!vrdDel&&!typtIn("#vrdView"))renderVoorraad(); vrdBadge(); vrdDagMelding(); if(tab==="krastest"&&!krDirty&&!krSaving&&!krDel&&!typtIn("#krasView"))renderKras();
     if(tab==="materialen"){renderMatList();if(!matDirty&&!matSaving){if(matDraft&&matDraft.id){const r=matRows.find(x=>x.id===matDraft.id);matDraft=r?matFrom(r):null;if(!r)matSel=null}renderMatSheet()}}
     planning=docs.filter(d=>d.id.startsWith("plan_"));
