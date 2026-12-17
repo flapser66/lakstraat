@@ -876,6 +876,8 @@ body,input,button,select,textarea{font-variant-numeric:tabular-nums}
 .vrd-balk{display:block;height:6px;border-radius:99px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden;margin-top:7px;max-width:240px}
 .vrd-balk i{display:block;height:100%;border-radius:99px}.vrd-balk.groen i{background:#22a35a}.vrd-balk.oranje i{background:#e08a00}.vrd-balk.rood i{background:#d32f2f}
 .vrd-weerg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 10px}
+.vrd-st.ng{background:#ffe7c7;color:#a34f00}.vrd-lijst>li.vrd-uit{opacity:.5}.vrd-toonuit{margin:12px 0 0;display:block}
+.vrd-tellen{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}.vrd-tellen h3{margin:0 0 4px}.vrd-tellen ul{list-style:none;margin:0;padding:0}.vrd-tellen li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.vt-n{flex:1;min-width:0;display:flex;flex-direction:column}.vt-n span{font-size:13px;opacity:.7}.vt-i{width:130px;flex:none;display:flex;flex-direction:row;align-items:center;gap:4px;padding:2px 8px}.vt-i input{width:100%;min-width:0;padding:8px 2px}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--card,#fff);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -2614,8 +2616,8 @@ async function maakLogboekPdf(meld,opt){
     if(!kr.length)alinea("Geen krastesten in deze periode.");else{
     tabel([["Datum","Lak","SKH-klasse","Geslaagd","Paraaf"],...kr.map(r=>{const k=krKlasse(r),q=KR_SCORE.find(z=>z[0]===k);return [paperDate(r.datum),r.lak?LAKKEN[r.lak]:"–",k!=null?k+" ("+q[1]+")":"–",r.geslaagd===true?"Ja":r.geslaagd===false?"NEE":"–",r.initialen||"–"]})],[2,2,2,1.5,1.5],{header:true});
     for(const r of kr)if((r.fotos||[]).length){kop2("Foto's krastest "+shortDate(r.datum)+(r.lak?" · "+r.lak:""));meld("Foto's krastest "+shortDate(r.datum)+"…");await fotoRij(r.fotos)}}}
-  if(opt.lijst){const vr=vrdSorted(),grp={};vr.forEach(it=>{const g=it.afval==="vol"?"Chemisch afval":it.afval==="leeg"?"Chemisch afval: lege tonnen":/schuur|scotch|eka|arkfeo|bs 118/i.test(it.naam+" "+(it.opm||""))?"Schuurmiddelen":/(4050)|likapal|lak|grond|primer|härter|harter|walz|sealer|hydro|uv/i.test(it.naam+" "+(it.lev||""))?"Lak en grondverf":"Overige materialen";(grp[g]=grp[g]||[]).push(it)});
-    for(const g of ["Lak en grondverf","Schuurmiddelen","Overige materialen","Chemisch afval","Chemisch afval: lege tonnen"]){if(!grp[g])continue;grp[g].sort((a,b)=>(a.artnr||"~").localeCompare(b.artnr||"~"));kop1(g);
+  if(opt.lijst){const vr=vrdSorted().filter(x=>!x.uit),grp={};vr.forEach(it=>{const g=it.afval==="leeg"?"Chemisch afval: lege tonnen":vrdCat(it);(grp[g]=grp[g]||[]).push(it)});
+    for(const g of ["Lak","Schuurbanden","Kwasten en bakjes","Overig","Chemisch afval","Chemisch afval: lege tonnen"]){if(!grp[g])continue;grp[g].sort((a,b)=>(a.artnr||"~").localeCompare(b.artnr||"~"));kop1(g);
       const kgR=grp[g].map(vrdKg),heeftKg=kgR.some(x=>x!=null),tot=kgR.reduce((a,x)=>a+(x||0),0);
       const kop=["Art.nr.","Omschrijving","Leverancier","Opmerking","Voorraad"].concat(heeftKg?["Kilo's"]:[]).concat(["Geteld op"]);
       const rijen=grp[g].map((it,i)=>[it.artnr||it.code||"–",it.naam,it.lev||"–",it.opm||it.info||"–",vrdTxt(it,vrdStand(it))].concat(heeftKg?[kgR[i]!=null?kgTxt(kgR[i]):"–"]:[]).concat([it.telDatum?shortDate(it.telDatum):"–"]));
@@ -3549,7 +3551,7 @@ const VRD_EENH={stuks:["stuk","stuks"],rollen:["rol","rollen"],blikken:["blik","
 let vrdKiezen=false;
 const vrdEigenKey=id=>"x_"+String(id).replace(/^vrd_/,"");
 function syncEigenMats(){for(let i=MATS.length-1;i>=0;i--)if(MATS[i].groep==="eigen")MATS.splice(i,1);
-  vrdSorted().filter(it=>it.eigen&&it.opMat).forEach(it=>{const e=VRD_EENH[it.eenheid]||VRD_EENH.stuks;MATS.push({k:vrdEigenKey(it.id),naam:(it.naam||"").replace(/\s*Likapal\s*/i," ").replace(/\s+/g," ").trim(),sub:it.code?"art. "+it.code:"",eenheid:e[0],meer:e[1],stap:1,groep:"eigen"})});
+  vrdSorted().filter(it=>it.eigen&&it.opMat&&!it.uit).forEach(it=>{const e=VRD_EENH[it.eenheid]||VRD_EENH.stuks;MATS.push({k:vrdEigenKey(it.id),naam:(it.naam||"").replace(/\s*Likapal\s*/i," ").replace(/\s+/g," ").trim(),sub:it.code?"art. "+it.code:"",eenheid:e[0],meer:e[1],stap:1,groep:"eigen"})});
   MATB=MATS.filter(m=>m.groep!=="afschuur");AFS=MATS.filter(m=>m.groep==="afschuur")}
 const VRD_KOPPEL=()=>[...MATS.filter(m=>m.groep==="lak"||m.groep==="verdunner").map(m=>({v:m.k,t:m.naam})),...VRD_KORRELS.map(g=>({v:"p"+g+",a"+g,t:"Schuurpapier P"+g+" (lakdag en afschuren)"}))];
 function vrdN(it){if(it.eigen){const e=VRD_EENH[it.eenheid]||VRD_EENH.stuks;return {keys:it.opMat&&it.id?[vrdEigenKey(it.id)]:[],schuur:false,eigen:true,per:1,min:+(it.min??0)||0,een:e[0],meer:e[1],sub:"eigen product"+(it.opMat?"":" · niet gekoppeld")}}
@@ -3562,7 +3564,7 @@ function vrdVerbruik(it){const n=vrdN(it);if(!n.keys.length)return 0;
   return st/n.per}
 function vrdMut(it){return (it.mutaties||[]).filter(m=>vrdNaTel(it,m.datum,m.t)).reduce((s,m)=>s+(+m.aantal||0),0)}
 function vrdStand(it){return (+it.telAantal||0)+vrdMut(it)-vrdVerbruik(it)}
-function vrdLaag(it){const bp=vrdBestelpunt(it);return bp>0&&vrdStand(it)<bp}
+function vrdLaag(it){if(it.uit)return false;const bp=vrdBestelpunt(it);return bp>0&&vrdStand(it)<bp}
 const vrdLaagIds=()=>vrdRows.filter(vrdLaag).map(r=>r.id);
 const vrdEenh=(it,x)=>{const n=vrdN(it);return Math.abs(x)===1?n.een:n.meer};
 const f1=x=>(Math.round(x*10)/10).toLocaleString("nl-NL");
@@ -3643,17 +3645,23 @@ async function vrdStandaard(alleen){if(vrdStdBezig)return;vrdStdBezig=true;const
   try{for(const [naam,keys,kleur,ex] of mis){const sch=/^p/.test(keys[0]||"");const rec={naam,keys,kleur,...(ex||{}),per:sch?10:1,min:0,telAantal:0,telDatum:today(),telT:Date.now(),mutaties:[],volgorde:i++,aangemaakt:Date.now(),bijgewerkt:Date.now()};
     const id="vrd_std_"+(keys.length?keys.join("_"):naam.replace(/[^a-z0-9]+/gi,"_").toLowerCase())+"_"+kleur;if(vrdRows.some(r=>r.id===id)||vrdHeeftStd([naam,keys,kleur,ex]))continue;
     const ref=db.collection("instellingen").doc(id);if((await ref.get()).exists)continue;await ref.set(rec);vrdRows=vrdRows.filter(r=>r.id!==id).concat([metEtiket({id,...rec})])}}catch(e){vrdErr=saveErr(e)}vrdStdBezig=false;vrdKiezen=false;syncEigenMats();renderVoorraad()}
+const vrdNietGeteld=it=>!it.uit&&!it.geteld&&!(+it.telAantal>0)&&!(it.mutaties||[]).length;
+const vrdArtTxt=it=>[it.artnr&&"art. "+it.artnr,it.lev,it.opm||(!it.artnr&&it.code?"code "+it.code:"")].filter(Boolean).join(" · ");
+function vrdTelHtml(rows){const cat=window._vrdCat||"Alles",its=rows.filter(it=>cat==="Alles"||vrdCat(it)===cat);
+  return `<div class="vrd-tellen"><h3>Tellen · ${esc(cat)}</h3><p class="hint" style="font-family:var(--f-body);margin:0 0 8px">Vul in wat er nu staat. Lege vakken blijven zoals ze zijn.</p><ul>${its.map(it=>{const n=vrdN(it),e=n.schuur?"stuks":it.cm?"cm":vrdEenh(it,2);
+    return `<li><span class="vt-n"><b>${esc(it.naam)}</b><span>${it.artnr?"art. "+esc(it.artnr)+" · ":""}nu ${vrdTxt(it,vrdStand(it))}</span></span><label class="inp vt-i"><input type="number" inputmode="decimal" min="0" step="${n.schuur||it.cm?1:0.5}" data-vtel="${esc(it.id)}" aria-label="Geteld ${esc(it.naam)}"><span class="unit">${esc(e)}</span></label></li>`}).join("")}</ul>
+    <div class="vrd-knoppen" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn primary" id="vrdTelOk">Telling opslaan</button><button type="button" class="btn" id="vrdTelNee">Annuleren</button></div></div>`}
 const VRD_CATS=["Lak","Schuurbanden","Kwasten en bakjes","Chemisch afval","Overig"];
 const vrdCat=it=>{const t=(it.naam+" "+(it.opm||"")).toLowerCase();if(it.afval)return "Chemisch afval";if(/kwast|bak\b|binnenbak|verfbak|scotch/.test(t))return "Kwasten en bakjes";if(/schuur|scotch|eka|arkfeo|bs 118/.test(t))return "Schuurbanden";
   if(/(4050)|likapal|lak|grond|primer|härter|harter|walz|sealer|hydro|uv|butyl|verdun/.test(t+" "+(it.lev||""))||(it.keys||[]).includes("tm22"))return "Lak";return "Overig"};
-function renderVoorraad(){const el=$("#vrdView");const rows=vrdSorted(),r=vrdEdit,isNew=r&&!r.id,orig=r&&r.id&&vrdRows.find(x=>x.id===r.id);const mis=vrdLoaded?vrdOntbreekt():[];
+function renderVoorraad(){const el=$("#vrdView");const rows=vrdSorted(),nUit=rows.filter(x=>x.uit).length,rowsZ=rows.filter(x=>!x.uit||window._vrdUit),r=vrdEdit,isNew=r&&!r.id,orig=r&&r.id&&vrdRows.find(x=>x.id===r.id);const mis=vrdLoaded?vrdOntbreekt():[];
   const rn=r?vrdN(r):null;
   el.innerHTML=`<div class="sheet vrd-sheet">
   <div class="sheet-head"><div><div class="title">Voorraad</div><div class="sub">${vrdLoaded?rows.length+" product"+(rows.length===1?"":"en"):"Laden…"} · verbruik uit Materialen gaat er automatisch af</div>
     <div class="vrd-lt" id="vrdLt">Levertijd lak <b>${vrdInst.levertijd} weken</b> · schuurpapier <b>${vrdInst.levertijdS} weken</b> · marge <b>${vrdInst.marge} week</b> <button type="button" class="linkbtn" id="vrdLtEdit">Wijzigen</button></div></div>
     <button class="btn primary" type="button" id="vrdNew">+ Product toevoegen</button></div>
   ${vrdKiezen?`<div class="section vrd-kies"><h3>Product toevoegen</h3><p class="hint" style="font-family:var(--f-body);margin:0 0 8px">Vaste producten (✓ = staat al in de lijst):</p><div class="vrd-kies-lijst">${VRD_STD().map(x=>vrdHeeftStd(x)?`<button type="button" class="btn vrd-al" disabled>✓ ${esc(x[0])}</button>`:`<button type="button" class="btn" data-vstd="${esc(x[0])}">+ ${esc(x[0])}</button>`).join("")}</div><div class="vrd-kies-lijst" style="margin-top:10px"><button type="button" class="btn primary" id="vrdEigen">+ Eigen product maken</button><button type="button" class="btn" id="vrdKiesNee">Annuleren</button></div></div>`:""}
-  <div class="section"><div class="vrd-bovenbalk"><label class="inp st-zoek vrd-zoek"><span class="unit">Zoek</span><input id="vrdZoek" type="search" placeholder="Zoek product, art.nr. of kleur" autocomplete="off" value="${esc(window._vrdQ||"")}"></label><button type="button" class="btn" id="vrdExcel">Naar Excel</button><button type="button" class="btn primary" id="vrdLijstMail">Lijst naar administratie</button></div><div class="vrd-weerg" role="group" aria-label="Weergave"><button type="button" data-vw="fotos" aria-pressed="${vrdWeerg()==="fotos"}">Foto\u2019s</button><button type="button" data-vw="lijst" aria-pressed="${vrdWeerg()!=="fotos"}">Hele lijst</button></div><div class="vrd-cats" role="tablist" aria-label="Soort">${["Alles",...VRD_CATS].map(c=>{const n=c==="Alles"?rows.length:rows.filter(it=>vrdCat(it)===c).length;return n||c==="Alles"?`<button type="button" role="tab" data-vcat="${c}" aria-selected="${(window._vrdCat||"Alles")===c}">${c} <span>${n}</span></button>`:""}).join("")}</div><ul class="vrd-lijst${vrdWeerg()==="fotos"?" tegels":""}">${rows.map(it=>{const s=vrdStand(it),n=vrdN(it),laag=vrdLaag(it);return `<li data-cat="${esc(vrdCat(it))}" data-zoek="${esc([it.naam,it.code,it.artnr,it.lev,it.opm,it.info,it.kleur].join(" ").toLowerCase())}"><button type="button" data-vid="${esc(it.id)}" aria-current="${!!r&&it.id===r.id}" class="${laag?"laag":""}">
+  <div class="section"><div class="vrd-bovenbalk"><label class="inp st-zoek vrd-zoek"><span class="unit">Zoek</span><input id="vrdZoek" type="search" placeholder="Zoek product, art.nr. of kleur" autocomplete="off" value="${esc(window._vrdQ||"")}"></label><button type="button" class="btn" id="vrdTelBtn">Tellen</button><button type="button" class="btn" id="vrdExcel">Naar Excel</button><button type="button" class="btn primary" id="vrdLijstMail">Lijst naar administratie</button></div><div class="vrd-weerg" role="group" aria-label="Weergave"><button type="button" data-vw="fotos" aria-pressed="${vrdWeerg()==="fotos"}">Foto\u2019s</button><button type="button" data-vw="lijst" aria-pressed="${vrdWeerg()!=="fotos"}">Hele lijst</button></div><div class="vrd-cats" role="tablist" aria-label="Soort">${["Alles",...VRD_CATS].map(c=>{const n=c==="Alles"?rowsZ.length:rowsZ.filter(it=>vrdCat(it)===c).length;return n||c==="Alles"?`<button type="button" role="tab" data-vcat="${c}" aria-selected="${(window._vrdCat||"Alles")===c}">${c} <span>${n}</span></button>`:""}).join("")}</div>${window._vrdTellen?vrdTelHtml(rowsZ):""}<ul class="vrd-lijst${vrdWeerg()==="fotos"?" tegels":""}"${window._vrdTellen?" hidden":""}>${rowsZ.map(it=>{const s=vrdStand(it),n=vrdN(it),laag=vrdLaag(it);return `<li${it.uit?' class="vrd-uit"':""} data-cat="${esc(vrdCat(it))}" data-zoek="${esc([it.naam,it.code,it.artnr,it.lev,it.opm,it.info,it.kleur].join(" ").toLowerCase())}"><button type="button" data-vid="${esc(it.id)}" aria-current="${!!r&&it.id===r.id}" class="${laag?"laag":""}">
       <span class="vrd-n">${!it.foto&&vrdWeerg()==="fotos"?`<span class="vrd-mini vrd-geenfoto" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></span>`:""}${it.foto?`<img class="vrd-mini" data-vfoto="${esc(it.foto)}" alt="Foto ${esc(it.naam)}" src="${fotoCache[it.foto]||"data:image/gif;base64,R0lGODlhAQABAAAAACw="}">`:""}<b>${esc(it.naam)}</b>${it.artnr||it.code?`<span>art. ${esc(it.artnr||it.code)}${it.lev?" · "+esc(it.lev.replace(/\s*\(\d+\)$/,"")):""}</span>`:""}<span>${it.info?esc(it.info)+(!n.schuur&&!n.eigen&&it.kleur&&it.kleur!=="alle"?" · "+it.kleur:""):n.keys.length?esc(n.sub)+(!n.schuur&&it.kleur&&it.kleur!=="alle"?" · "+it.kleur:""):"niet gekoppeld"}</span></span>
       <span class="vrd-s"><b class="${window._vrdTel?"":"telop"}" data-n="${s}">${f1(s)}</b> ${vrdEenh(it,s)}${n.schuur?`<span>${Math.round(s*n.per)} stuks</span>`:""}</span>
       <span class="vrd-c">${(()=>{const bp=vrdBestelpunt(it),bd=vrdBestelDatum(it),w=vrdWekenOver(it);
@@ -3661,8 +3669,8 @@ function renderVoorraad(){const el=$("#vrdView");const rows=vrdSorted(),r=vrdEdi
         const nog=(w!=null?`Je hebt nog voor <b>${f1(w)} weken</b>`:`Bestel onder <b>${vrdTxt(it,bp)}</b>`)+vrdBalk(it,bp,w,laag);
         const op=laag?(vrdBesteld(it)?`<span class="vrd-bes">Besteld op ${esc(shortDate(it.besteldOp))}</span>`:`<span class="vrd-leeg">Bestel nu</span>`):bd?`<span>Bestel op <b>${esc(shortDate(bd))}</b></span>`:"";
         return nog+op})()}</span>
-      <span class="vrd-st ${laag?(vrdBesteld(it)?"bes":"nee"):vrdBestelpunt(it)>0?"ja":""}"${laag&&!vrdBesteld(it)?` role="button" tabindex="0" data-vbes="${esc(it.id)}" title="Mail bestelling van dit product"`:""}>${laag?(vrdBesteld(it)?"Besteld":"Bestellen"):vrdBestelpunt(it)>0?"Op voorraad":"–"}</span></button></li>`}).join("")}
-    ${vrdLoaded&&!rows.length?`<li class="empty">Nog geen producten.</li>`:""}</ul>
+      <span class="vrd-st ${laag?(vrdBesteld(it)?"bes":"nee"):vrdNietGeteld(it)?"ng":vrdBestelpunt(it)>0?"ja":""}"${laag&&!vrdBesteld(it)?` role="button" tabindex="0" data-vbes="${esc(it.id)}" title="Mail bestelling van dit product"`:""}>${laag?(vrdBesteld(it)?"Besteld":"Bestellen"):vrdNietGeteld(it)?"Nog niet geteld":vrdBestelpunt(it)>0?"Op voorraad":"–"}</span></button></li>`}).join("")}
+    ${vrdLoaded&&!rows.length?`<li class="empty">Nog geen producten.</li>`:""}</ul>${nUit&&!window._vrdTellen?`<button type="button" class="linkbtn vrd-toonuit" id="vrdToonUit">${window._vrdUit?"Verberg":"Toon"} producten die niet in gebruik zijn (${nUit})</button>`:""}
 ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:""}</div>
   ${vrdBestelHtml()}
   ${r?`<div class="section" id="vrdForm"><h3>${isNew?"Nieuw product":esc(r.naam||"Product")+" instellen"}</h3>
@@ -3673,6 +3681,7 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
       ${r.eigen?"":rn.schuur?`<div class="field"><label for="vrd-per">Stuks per bundel</label><div class="inp"><input id="vrd-per" type="number" inputmode="numeric" min="1" step="1" value="${esc(r.per||10)}"></div></div>`
         :`<div class="field"><label for="vrd-kleur">Welke lak</label><select id="vrd-kleur" class="vrd-sel">${Object.entries(VRD_KLEUR).map(([k,t])=>`<option value="${k}"${(r.kleur||"alle")===k?" selected":""}>${t}</option>`).join("")}</select></div>`}
       <div class="field"><label for="vrd-min">Minimale voorraad (${rn.meer})</label><div class="inp"><input id="vrd-min" type="number" inputmode="decimal" min="0" step="${rn.schuur?1:0.5}" value="${esc(r.min||"")}" placeholder="bijv. ${rn.schuur?3:4}"></div>${orig&&vrdPerWeek(orig)?`<span class="hint" style="font-family:var(--f-body)">Verbruik ± ${vrdTxt(orig,vrdPerWeek(orig))} per week. Om de ${vrdLt(orig)} weken levertijd + ${vrdInst.marge} week marge te overbruggen is ${vrdTxt(orig,vrdPerWeek(orig)*(vrdLt(orig)+(+vrdInst.marge||0)))} nodig. Er wordt besteld onder het hoogste van de twee.</span>`:""}</div>
+      <div class="field"><label class="vrd-chk"><input type="checkbox" id="vrd-uit"${r.uit?" checked":""}> Niet in gebruik in de lakstraat</label><span class="hint" style="font-family:var(--f-body)">Verdwijnt uit de lijst, de bestellingen en de voorraadlijst voor de administratie. Terug te zetten via de knop onder de lijst.</span></div>
       <div class="field"><label for="vrd-artnr">Artikelnummer (eigen)</label><div class="inp"><input id="vrd-artnr" value="${esc(r.artnr||"")}" placeholder="bijv. 07-0101" autocomplete="off"></div></div>
       <div class="field"><label for="vrd-lev">Leverancier</label><div class="inp"><input id="vrd-lev" value="${esc(r.lev||"")}" placeholder="bijv. LS Industrielacke (4050)" autocomplete="off"></div></div>
       <div class="field"><label for="vrd-opm">Opmerking</label><div class="inp"><input id="vrd-opm" value="${esc(r.opm||"")}" placeholder="bijv. LS-31-124-910" autocomplete="off"></div></div>
@@ -3708,7 +3717,11 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
   el.querySelectorAll("[data-vid]").forEach(b=>b.onclick=()=>vrdOpen(b.dataset.vid));
   if(!window._vrdTel&&rows.length){window._vrdTel=1;el.querySelectorAll(".telop[data-n]").forEach(x=>telOp(x,0,Number(x.dataset.n),true))}
   {const zi=$("#vrdZoek");const filt=()=>{const q=(zi.value||"").trim().toLowerCase();window._vrdQ=q;const cat=window._vrdCat||"Alles";el.querySelectorAll(".vrd-lijst>li[data-zoek]").forEach(li=>li.hidden=q?!q.split(/\s+/).every(w=>li.dataset.zoek.includes(w)):(cat!=="Alles"&&li.dataset.cat!==cat));el.querySelectorAll("[data-vcat]").forEach(b=>b.classList.toggle("uit",!!q))};if(zi){zi.oninput=filt;filt()}
-    el.querySelectorAll("[data-vcat]").forEach(b=>b.onclick=()=>{window._vrdCat=b.dataset.vcat;if(zi&&zi.value){zi.value=""}el.querySelectorAll("[data-vcat]").forEach(x=>x.setAttribute("aria-selected",x===b));filt();b.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})});
+    {const tb=$("#vrdTelBtn");if(tb)tb.onclick=()=>{window._vrdTellen=!window._vrdTellen;renderVoorraad()};const tn=$("#vrdTelNee");if(tn)tn.onclick=()=>{window._vrdTellen=false;renderVoorraad()};
+     const tu=$("#vrdToonUit");if(tu)tu.onclick=()=>{window._vrdUit=!window._vrdUit;renderVoorraad()};
+     const to=$("#vrdTelOk");if(to)to.onclick=async()=>{to.disabled=true;let k=0;for(const inp of el.querySelectorAll("[data-vtel]")){if(inp.value===""||!(+inp.value>=0))continue;const it=vrdRows.find(x=>x.id===inp.dataset.vtel);if(!it)continue;const n=vrdN(it);const t=n.schuur?+inp.value/n.per:it.cm?+inp.value/100:+inp.value;
+       if(await vrdBewaar(it,{telAantal:t,telDatum:today(),telT:Date.now(),geteld:true}))k++}window._vrdTellen=false;renderVoorraad();vrdBadge();toast(k?k+" telling"+(k===1?"":"en")+" opgeslagen":"Niets ingevuld")}}
+    el.querySelectorAll("[data-vcat]").forEach(b=>b.onclick=()=>{window._vrdCat=b.dataset.vcat;if(window._vrdTellen)return renderVoorraad();if(zi&&zi.value){zi.value=""}el.querySelectorAll("[data-vcat]").forEach(x=>x.setAttribute("aria-selected",x===b));filt();b.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})});
    const xb=$("#vrdExcel");if(xb)xb.onclick=vrdNaarExcel;const lm=$("#vrdLijstMail");if(lm)lm.onclick=vrdLijstVenster}
   el.querySelectorAll("[data-vw]").forEach(b=>b.onclick=()=>{window._vrdWeerg=b.dataset.vw;renderVoorraad()});
   el.querySelectorAll("[data-vbes]").forEach(sp=>{const doe=e=>{e.stopPropagation();e.preventDefault();const it=vrdRows.find(x=>x.id===sp.dataset.vbes);if(!it)return;
@@ -3731,7 +3744,7 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
         if(await vrdBewaar(orig,{foto:fid})){if(oudF&&oudF!==fid){try{await db.collection("instellingen").doc(oudF).delete()}catch(x){}delete fotoCache[oudF]}r.foto=fid;r.fotoData=null;vrdMsg="Foto opgeslagen."}renderVoorraad()}
       else{r.fotoData=d;touch();fotoBox()}}catch(e){vrdErr=e.message||"Foto opslaan mislukt.";renderVoorraad()}};
   $("#vrdCam").onchange=fotoIn;$("#vrdGal").onchange=fotoIn;fotoBox();
-  {const ee=$("#vrd-eenh");if(ee)ee.onchange=()=>{r.eenheid=ee.value;vrdDirty=true;vrdErr="";renderVoorraad()};const om=$("#vrd-opmat");if(om)om.onchange=()=>{r.opMat=om.checked;touch()}}
+  {const ee=$("#vrd-eenh");if(ee)ee.onchange=()=>{r.eenheid=ee.value;vrdDirty=true;vrdErr="";renderVoorraad()};const om=$("#vrd-opmat");if(om)om.onchange=()=>{r.opMat=om.checked;touch()};const uu=$("#vrd-uit");if(uu)uu.onchange=()=>{r.uit=uu.checked;touch()}}
   const vm=$("#vrd-mat");if(vm)vm.onchange=e=>{r.keys=e.target.value?e.target.value.split(","):[];vrdDirty=true;vrdErr="";renderVoorraad()};
   $("#vrdSave").onclick=saveVoorraad;
   $("#vrdSluit").onclick=()=>{if(vrdDirty)return vraagOpslaan("voorraad",()=>{vrdEdit=null;renderVoorraad()});vrdEdit=null;vrdErr="";renderVoorraad()};
@@ -3747,7 +3760,7 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
     const muts=(orig.mutaties||[]).concat([{datum:today(),aantal:n,door:vrdDoor(),t:Date.now()}]);
     if(await vrdBewaar(orig,{mutaties:muts,besteldOp:null}))vrdMsg=`Levering geboekt: +${vrdTxt(orig,n)}.`;renderVoorraad()};
   const tel=$("#vrdZetBtn");if(tel)tel.onclick=async()=>{const v=$("#vrd-aant").value;if(v===""||!(+v>=0)){vrdErr="Vul het getelde aantal in.";return renderVoorraad()}
-    const t=omz(+v,"#vrd-aant-e");if(await vrdBewaar(orig,{telAantal:t,telDatum:today(),telT:Date.now()}))vrdMsg=`Telling opgeslagen: ${vrdTxt(orig,t)}.`;renderVoorraad()};
+    const t=omz(+v,"#vrd-aant-e");if(await vrdBewaar(orig,{telAantal:t,telDatum:today(),telT:Date.now(),geteld:true}))vrdMsg=`Telling opgeslagen: ${vrdTxt(orig,t)}.`;renderVoorraad()};
 }
 const vrdDoor=()=>(((window.firebase&&firebase.auth&&firebase.auth().currentUser)||{}).email||"");
 async function vrdBewaar(orig,velden){try{const rec={...orig,...velden,bijgewerkt:Date.now()};delete rec.id;await db.collection("instellingen").doc(orig.id).set(rec);Object.assign(orig,velden,{bijgewerkt:rec.bijgewerkt});vrdErr="";return true}catch(e){vrdErr=saveErr(e);return false}}
@@ -3760,7 +3773,7 @@ async function saveVoorraad(){const r=vrdEdit;if(!r)return;const n=vrdN(r);
       telAantal:oud?oud.telAantal||0:(n.schuur?(+r.telAantal||0)/(Math.round(+r.per||10)):(+r.telAantal||0)),telDatum:oud?oud.telDatum||today():today(),telT:oud?oud.telT||0:Date.now(),mutaties:oud?oud.mutaties||[]:[],
       volgorde:oud?oud.volgorde??99:vrdRows.length,aangemaakt:oud?oud.aangemaakt||Date.now():Date.now(),bijgewerkt:Date.now()};
     if(oud)for(const [k,v] of Object.entries(oud))if(!(k in rec)&&k!=="id"&&v!==undefined)rec[k]=v;
-    ["artnr","lev","opm"].forEach(k=>{if(r[k]!=null)rec[k]=String(r[k]).trim()});
+    ["artnr","lev","opm"].forEach(k=>{if(r[k]!=null)rec[k]=String(r[k]).trim()});rec.uit=!!r.uit;
     const id=r.id||DOC_ID("vrd_");rec.code=(r.code||"").trim();rec.foto=oud?oud.foto||null:null;
     if(r.fotoData||r.fotoWeg){if(rec.foto){try{await db.collection("instellingen").doc(rec.foto).delete()}catch(x){}delete fotoCache[rec.foto];rec.foto=null}
       if(r.fotoData){const fid=DOC_ID("foto_vrd_");await db.collection("instellingen").doc(fid).set({voorraad:id,data:r.fotoData,aangemaakt:Date.now()});fotoCache[fid]=r.fotoData;rec.foto=fid}}
@@ -3802,8 +3815,8 @@ async function vrdLijstVenster(){const m=$("#modal");let aan="";try{const d=awai
       knop.textContent="✓ Verstuurd naar "+adr;msg.textContent="";tril(35);piep("ok");toast("Voorraadlijst verstuurd naar "+adr)}
     catch(e){knop.disabled=false;zeker=false;knop.textContent="Mislukt, tik om opnieuw te proberen"}}}
 function vrdNaarExcel(){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`,n=x=>x==null?"":String(Math.round(x*10)/10).replace(".",",");
-  const rij=[["Art.nr.","Omschrijving","Leverancier","Opmerking","Code fabrikant","Info","Kleur","Voorraad","Eenheid","Kilo's","Verbruik per week","Nog voor (weken)","Bestellen op","Status"]];
-  vrdSorted().forEach(it=>{const s=vrdStand(it),w=vrdWekenOver(it),bd=vrdBestelDatum(it);rij.push([it.artnr||"",it.naam,it.lev||"",it.opm||"",it.code||"",it.info||"",it.kleur||"",n(s),vrdEenh(it,s),n(vrdKg(it)),n(vrdPerWeek(it)),n(w),bd?longDate(bd):"",vrdLaag(it)?(vrdBesteld(it)?"Besteld":"Bestellen"):"Op voorraad"])});
+  const rij=[["Soort","Art.nr.","Omschrijving","Leverancier","Opmerking","Code fabrikant","Info","Kleur","Voorraad","Eenheid","Kilo's","Verbruik per week","Nog voor (weken)","Bestellen op","Status"]];
+  vrdSorted().filter(x=>!x.uit).sort((a,b)=>VRD_CATS.indexOf(vrdCat(a))-VRD_CATS.indexOf(vrdCat(b))||(a.artnr||"~").localeCompare(b.artnr||"~")).forEach(it=>{const s=vrdStand(it),w=vrdWekenOver(it),bd=vrdBestelDatum(it);rij.push([vrdCat(it),it.artnr||"",it.naam,it.lev||"",it.opm||"",it.code||"",it.info||"",it.kleur||"",n(s),vrdEenh(it,s),n(vrdKg(it)),n(vrdPerWeek(it)),n(w),bd?longDate(bd):"",vrdLaag(it)?(vrdBesteld(it)?"Besteld":"Bestellen"):vrdNietGeteld(it)?"Nog niet geteld":"Op voorraad"])});
   const csv="\ufeff"+rij.map(r=>r.map(q).join(";")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="voorraad-lakstraat-"+today()+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast("Voorraadlijst gedownload, opent in Excel")}
 function vrdWeerg(){return window._vrdWeerg||"fotos"}
 function vrdBalk(it,bp,w,laag){const doel=vrdLt(it)+(+vrdInst.marge||0);const f=w!=null?Math.min(1,w/(doel*2.5)):Math.min(1,vrdStand(it)/(bp*2.5||1));
@@ -3813,7 +3826,7 @@ function vrdBestelDatum(it){const p=vrdPerWeek(it),bp=vrdBestelpunt(it),s=vrdSta
 const vrdBesteld=it=>it.besteldOp&&(Date.now()-new Date(it.besteldOp).getTime())<14*864e5;
 function vrdBadge(){const n=vrdRows.filter(r=>vrdLaag(r)&&!vrdBesteld(r)).length;document.querySelectorAll('[data-tab="voorraad"]').forEach(b=>b.classList.toggle("badge-rood",n>0))}
 let vrdMailAdres="";
-function vrdBestelTekst(its,aantal){return ["Graag bestellen voor de lakstraat:","",...its.map(it=>{const s=vrdStand(it),w=vrdWekenOver(it),p=vrdPerWeek(it);return `- ${it.naam}${it.code?" (art. "+it.code+")":""}: nog ${vrdTxt(it,s)}${w!=null?`, genoeg voor ongeveer ${f1(w)} weken`:""}${p?` (verbruik ± ${vrdTxt(it,p)} per week, levertijd ± ${vrdLt(it)} weken)`:""}${aantal?`\n  Gewenst aantal: ${aantal}`:""}`}),its.some(i=>i.foto)?"\nFoto's van de producten zitten als bijlage bij deze mail.":"","","Verstuurd vanuit het Lakstraat Logboek"+(vrdDoor()?" door "+vrdDoor():"")+"."].join("\n")}
+function vrdBestelTekst(its,aantal){return ["Graag bestellen voor de lakstraat:","",...its.map(it=>{const s=vrdStand(it),w=vrdWekenOver(it),p=vrdPerWeek(it);return `- ${it.naam}${vrdArtTxt(it)?" ("+vrdArtTxt(it)+")":""}: nog ${vrdTxt(it,s)}${w!=null?`, genoeg voor ongeveer ${f1(w)} weken`:""}${p?` (verbruik ± ${vrdTxt(it,p)} per week, levertijd ± ${vrdLt(it)} weken)`:""}${aantal?`\n  Gewenst aantal: ${aantal}`:""}`}),its.some(i=>i.foto)?"\nFoto's van de producten zitten als bijlage bij deze mail.":"","","Verstuurd vanuit het Lakstraat Logboek"+(vrdDoor()?" door "+vrdDoor():"")+"."].join("\n")}
 function vrdBestelHtml(){const its=vrdRows.filter(vrdLaag);if(!its.length)return "";
   return `<div class="section vrd-bestel"><h3>Te bestellen (${its.length})</h3>
     <ul>${its.map(it=>`<li><b>${esc(it.naam)}</b>: nog ${vrdTxt(it,vrdStand(it))}${vrdBesteld(it)?` · <span class="vrd-bes">besteld op ${esc(shortDate(it.besteldOp))}</span>`:""}</li>`).join("")}</ul>
@@ -3838,7 +3851,7 @@ async function vrdBestel(knop,bevestigd,los,aantal){const its=los?[los]:vrdRows.
 // ===== herinneringen en back-up =====
 function herinneringen(){const h=[];
   if(krLoaded){const week=new Date(Date.now()-7*864e5).toISOString().slice(0,10);if(!krasRows.some(r=>(r.datum||"")>=week))h.push(["krastest","Al een week geen krastest gedaan"])}
-  if(vrdLoaded){const maand=new Date(Date.now()-30*864e5).toISOString().slice(0,10);const oud=vrdRows.filter(r=>(r.telDatum||"")<maand);if(oud.length)h.push(["voorraad",`Voorraad van ${oud.length} product${oud.length===1?"":"en"} al een maand niet nageteld`])}
+  if(vrdLoaded){const maand=new Date(Date.now()-30*864e5).toISOString().slice(0,10);const oud=vrdRows.filter(r=>!r.uit&&(r.telDatum||"")<maand);if(oud.length)h.push(["voorraad",`Voorraad van ${oud.length} product${oud.length===1?"":"en"} al een maand niet nageteld`])}
   if(krIsAdmin){let b="";try{b=localStorage.getItem("backupDatum")||""}catch(e){}if(!b||(Date.now()-new Date(b).getTime())>30*864e5)h.push(["backup",b?"Laatste back-up is meer dan een maand oud":"Nog geen back-up gemaakt"])}
   return h}
 function maakBackup(){const data={app:"Lakstraat Logboek",gemaakt:new Date().toISOString(),door:vrdDoor(),
