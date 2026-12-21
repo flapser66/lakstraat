@@ -885,6 +885,29 @@ body,input,button,select,textarea{font-variant-numeric:tabular-nums}
   .modal:not(.modal-breed)>.modal-box:not(.onopg)::before{content:"";flex:none;align-self:center;width:42px;height:5px;border-radius:3px;background:var(--line);margin:-10px 0 0}}
 @media (min-width:1000px){.modal:not(.modal-breed){align-items:stretch;justify-items:end;padding:0}.modal:not(.modal-breed)>.modal-box:not(.onopg){max-width:480px;height:100dvh;max-height:none;border-radius:0;border-top:none;border-left:5px solid var(--accent);animation:sheetIn .28s cubic-bezier(.2,.8,.2,1) both}}
 @media (prefers-reduced-motion:reduce){.modal>.modal-box{animation:none!important}}
+
+/* ---- lay-out v168 ---- */
+.dash-meer{display:contents}.dash-meer[hidden]{display:none}
+.dash-meer-knop{grid-column:1/-1;justify-self:center;border:1px solid var(--line);background:var(--panel);color:var(--accent);font:inherit;font-weight:600;border-radius:999px;padding:10px 20px;cursor:pointer;margin:4px 0}
+@media (max-width:640px){.todo-rij{grid-template-columns:1fr 1fr!important;gap:8px}.todo-t{flex-direction:column;align-items:flex-start;gap:6px;padding:10px!important;min-height:0;border-left-width:5px}.todo-t svg{width:22px;height:22px}.todo-t b{font-size:15px;line-height:1.2}.todo-t small{font-size:12.5px;line-height:1.25}}
+main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{position:sticky;top:0;z-index:15;background:var(--panel);border-radius:16px 16px 0 0}
+.vrd-lijst.tegels .vrd-n>span:not(.vrd-mini){display:none}
+.vrd-lijst.tegels .vrd-c{font-size:0;display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}.vrd-lijst.tegels .vrd-c>*:not(.vrd-st){display:none}.vrd-lijst.tegels .vrd-c .vrd-st{font-size:13px}.vrd-lijst.tegels .vrd-c .vrd-st[class="vrd-st "]{display:none}
+@media (min-width:700px){div.sheet>.sheet-head{position:sticky;top:0;z-index:15;background:var(--panel);border-radius:16px 16px 0 0}}
+.vrd-lijst.tegels li .vrd-mini.vrd-geenfoto{height:64px!important;--cc:var(--accent);background:color-mix(in srgb,var(--cc) 12%,transparent)!important;border-color:color-mix(in srgb,var(--cc) 30%,transparent)!important}
+.vrd-lijst.tegels .vrd-geenfoto svg{width:30px;height:30px;stroke:var(--cc)}
+.vrd-lijst li[data-cat="Lak"]{--cc:#2f6fcf}.vrd-lijst li[data-cat="Schuurbanden"]{--cc:#b0641c}.vrd-lijst li[data-cat="Kwasten en bakjes"]{--cc:#2b8a5a}.vrd-lijst li[data-cat="Chemisch afval"]{--cc:#c0392b}.vrd-lijst li[data-cat="Overig"]{--cc:#6b7a90}
+.vrd-lijst.tegels li .vrd-geenfoto{--cc:inherit}
+@media (min-width:1200px){
+  div.sheet.vrd-sheet:has(#vrdForm){display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,440px);column-gap:20px;align-items:start}
+  div.sheet.vrd-sheet:has(#vrdForm)>*{grid-column:1}
+  div.sheet.vrd-sheet:has(#vrdForm)>.sheet-head{grid-column:1/-1}
+  div.sheet.vrd-sheet>#vrdForm{grid-column:2;grid-row:2/span 30;position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto;margin-top:12px}
+  #storView main.sheet:has(#stFormHolder:not(:empty)){display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,1fr);column-gap:20px;align-items:start}
+  #storView main.sheet:has(#stFormHolder:not(:empty))>*{grid-column:1/-1}
+  #storView main.sheet:has(#stFormHolder:not(:empty))>#stLijst{grid-column:1;grid-row:5}
+  #storView main.sheet:has(#stFormHolder:not(:empty))>#stFormHolder{grid-column:2;grid-row:5;position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto}
+}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -1666,6 +1689,7 @@ function bindPlanning(el){const P=planDraft;{const a=el.querySelector("#planArch
 }
 // ===== OVERZICHT (startscherm) =====
 let grafLak=null,grafWals=null,grafVeld="stand";
+const dashOpen=()=>{try{return localStorage.getItem("dashMeer")==="1"}catch(e){return false}};
 function renderStart(){
   const el=$("#startView");if(!el)return;const t=today(),mk=t.slice(0,7),gw=Math.max(300,Math.min(1080,(el.clientWidth||document.body.clientWidth)-40));
   const vandaag=dagen.filter(d=>d.datum===t).sort((a,b)=>dagTijd(a)-dagTijd(b));
@@ -1706,6 +1730,8 @@ function renderStart(){
       <button type="button" class="getal-knop" data-ga="punten" data-f="open"><b class="telop" data-n="${oP.length}">0</b><span>punt${oP.length===1?"":"en"} van aandacht</span></button>
       ${(()=>{const nb=vrdRows.filter(vrdLaag).length;return nb?`<button type="button" class="getal-knop rood" data-ga="voorraad"><b class="telop" data-n="${nb}">0</b><span>te bestellen</span></button>`:""})()}
     </section>
+    <button type="button" class="dash-meer-knop" id="dashMeer" aria-expanded="${dashOpen()}">${dashOpen()?"Minder tonen":"Grafieken en cijfers tonen"} <span aria-hidden="true">${dashOpen()?"▴":"▾"}</span></button>
+    <div class="dash-meer" id="dashMeerBlok"${dashOpen()?"":" hidden"}>
     <section class="tegel"><h3>Lak deze maand</h3>
       <div class="lak-som"><div><span class="lakb lakb-wit">Wit</span><b class="telop" data-n="${blik("wit")}">0</b><small>blikken</small></div><div><span class="lakb lakb-zwart">Zwart</span><b class="telop" data-n="${blik("zwart")}">0</b><small>blikken</small></div></div>
       <button type="button" class="linkbtn" data-ga="materialen">Naar materialen ›</button>
@@ -1722,12 +1748,14 @@ function renderStart(){
       ${lijnGrafiek(reeks,{w:gw,h:190,label:"Wals door de tijd"})}
       <p class="tegel-sub">${reeks.length>1?`Van ${fmt(reeks[0].y)} naar ${fmt(reeks[reeks.length-1].y)} (${trend>0?"+":""}${fmt(trend)}) over ${reeks.length} lakdagen. Groene stip = dag met een 4 of 5, rood = 1 of 2.${Math.abs(trend)>0&&reeks.length>=6?" Loopt dit steeds één kant op, dan kan dat op slijtage wijzen.":""}`:"Vul meer lakdagen met deze lak in om een verloop te zien."}</p>
     </section>
+    </div>
   </div>`;
   el.querySelectorAll(".telop[data-n]").forEach(x=>telOp(x,0,Number(x.dataset.n),true));
   bindPlanning(el);mijlpalen();
   el.querySelectorAll("[data-dag]").forEach(b=>b.onclick=()=>{setTab("walsen");if(tab==="walsen")select(b.dataset.dag)});
   $("#dashNieuw").onclick=()=>{setTab("walsen");if(tab==="walsen")startChecklist()};
   {const bk=el.querySelector("#dashBackup");if(bk)bk.onclick=maakBackup}
+  {const dm=$("#dashMeer");if(dm)dm.onclick=()=>{const o=!dashOpen();try{localStorage.setItem("dashMeer",o?"1":"0")}catch(e){}$("#dashMeerBlok").hidden=!o;dm.setAttribute("aria-expanded",o);dm.innerHTML=(o?"Minder tonen":"Grafieken en cijfers tonen")+` <span aria-hidden="true">${o?"▴":"▾"}</span>`;if(o)setTimeout(()=>dm.scrollIntoView({behavior:"smooth",block:"start"}),50)}}
   el.querySelectorAll("[data-todo]").forEach(b=>b.onclick=()=>{const x=b.dataset.x;if(x==="afval"){window._vrdCat="Chemisch afval";setTab("voorraad");setTimeout(()=>{const a=$(".vrd-afval");if(a){a.scrollIntoView({behavior:"smooth",block:"center"});a.classList.add("knipper")}},300);return}if(x==="nieuw"){setTab("walsen");if(tab==="walsen")startChecklist();return}
     if(x.startsWith("dag:")){setTab("walsen");if(tab==="walsen")select(x.slice(4));return}setTab(b.dataset.todo)});
   el.querySelectorAll("[data-ga]").forEach(b=>b.onclick=()=>{const k=b.dataset.ga;if(b.dataset.f){if(k==="storingen")stStatus="open";else paStatus="open"}setTab(k)});
