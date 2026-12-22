@@ -908,6 +908,7 @@ main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{posi
   #storView main.sheet:has(#stFormHolder:not(:empty))>#stLijst{grid-column:1;grid-row:5}
   #storView main.sheet:has(#stFormHolder:not(:empty))>#stFormHolder{grid-column:2;grid-row:5;position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto}
 }
+.sch-tag{background:#e3f2ec!important;color:#1f7a4d!important}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -1125,7 +1126,7 @@ const CH_K=["primer","primer2","grondlak","grondlak2","deklak","deklak2"];
 function chObj(src,trim){const o={};CH_K.forEach(k=>{const v=(src&&src[k])||"";o[k]=trim?String(v).trim():v});return o}
 function chHas(c){return !!c&&CH_K.some(k=>(c[k]||"").trim())}
 // charges van het materialenblad (zelfde datum, zelfde lak of geen lak gekozen)
-function matChOp(datum,lak){if(typeof matRows==="undefined"||!datum)return null;const ms=matRows.filter(m=>m.soort!=="afschuren"&&m.datum===datum&&(!lak||!m.lak||m.lak===lak)&&chHas(m.charge)).sort((a,b)=>(b.bijgewerkt||0)-(a.bijgewerkt||0));return ms[0]?ms[0].charge:null}
+function matChOp(datum,lak){if(typeof matRows==="undefined"||!datum)return null;const ms=matRows.filter(m=>matSoort(m.soort)==="normaal"&&m.datum===datum&&(!lak||!m.lak||m.lak===lak)&&chHas(m.charge)).sort((a,b)=>(b.bijgewerkt||0)-(a.bijgewerkt||0));return ms[0]?ms[0].charge:null}
 function chMerge(a,...bs){const o=chObj(a);bs.forEach(b=>{if(b)CH_K.forEach(k=>{if(!String(o[k]||"").trim()&&b[k]&&String(b[k]).trim())o[k]=String(b[k]).trim()})});return o}
 function chTekst(c,k){return [c&&c[k],c&&c[k+"2"]].map(x=>(x||"").trim()).filter(Boolean).join(" + ")}
 // ---- draft handling
@@ -1580,7 +1581,7 @@ function mijlpalen(){if(!dagen.length)return;let gezien={};try{gezien=JSON.parse
 function tijdlijnHtml(t,lv,krV){if(!lv)return "";
   const heeftW=(Array.isArray(lv.walsen)?lv.walsen:Object.values(lv.walsen||{})).some(w=>w&&Object.entries(w).some(([k,v])=>!/^(id|naam)$/.test(k)&&v!=null&&v!==""));
   const st=[["Checklist",!!lv.checklist,"walsen","dag:"+lv.id],["Walsen",heeftW,"walsen","dag:"+lv.id],["Lampen",lampRows.some(r=>r.datum===t),"lampen",""],["Registratie",regSheets.some(r=>r.datum===t),"registratie",""],
-    ["Krastest",krV.length>0,"krastest",""],["Materialen",matRows.some(m=>m.datum===t&&m.soort!=="afschuren"),"materialen",""],["Afgerond",lv.tevredenheid!=null,"walsen","dag:"+lv.id],["Dagverslag",verslagen.some(v=>v.datum===t),"verslag",""]];
+    ["Krastest",krV.length>0,"krastest",""],["Materialen",matRows.some(m=>m.datum===t&&matSoort(m.soort)==="normaal"),"materialen",""],["Afgerond",lv.tevredenheid!=null,"walsen","dag:"+lv.id],["Dagverslag",verslagen.some(v=>v.datum===t),"verslag",""]];
   const n=st.filter(x=>x[1]).length,vlg=st.findIndex(x=>!x[1]);
   if(n===st.length){let al=false;try{al=localStorage.getItem("feest")===t;localStorage.setItem("feest",t)}catch(e){}if(!al)setTimeout(()=>{feest();toast("Lakdag helemaal rond. Goed gedaan!")},400)}
   return `<section class="tegel t-breed t-tijdlijn"><h3>Lakdag vandaag <span class="tegel-sub">${n} van ${st.length} klaar${vlg>=0?" · volgende: "+st[vlg][0].toLowerCase():" · alles klaar"}</span></h3>
@@ -1589,7 +1590,7 @@ function tijdlijnHtml(t,lv,krV){if(!lv)return "";
 function verbruikHtml(gw){const wk=d=>{const x=new Date(d+"T12:00:00");const dag=(x.getDay()+6)%7;x.setDate(x.getDate()-dag);return x.toISOString().slice(0,10)};
   const nu=wk(today()),weken=[];for(let i=9;i>=0;i--){const x=new Date(nu+"T12:00:00");x.setDate(x.getDate()-7*i);weken.push(x.toISOString().slice(0,10))}
   const tot={};weken.forEach(w=>tot[w]=0);let schuur=0;
-  matRows.filter(r=>r.soort!=="afschuren").forEach(r=>{const w=wk(r.datum||"");if(w in tot){tot[w]+=["primer","grondlak","deklak"].reduce((a,k)=>a+matTot(r,k),0);if(w===nu)schuur+=MATS.filter(m=>/^p\d/.test(m.k)).reduce((a,m)=>a+matTot(r,m.k),0)}});
+  matRows.filter(r=>matSoort(r.soort)==="normaal").forEach(r=>{const w=wk(r.datum||"");if(w in tot){tot[w]+=["primer","grondlak","deklak"].reduce((a,k)=>a+matTot(r,k),0);if(w===nu)schuur+=MATS.filter(m=>/^p\d/.test(m.k)).reduce((a,m)=>a+matTot(r,m.k),0)}});
   const wnr=d=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+3);const j=new Date(x.getFullYear(),0,4);return 1+Math.round(((x-j)/864e5-3+((j.getDay()+6)%7))/7)};
   const pts=weken.map(w=>({x:"wk "+wnr(w),y:Math.round(tot[w]*10)/10})),gem=pts.filter(p=>p.y>0);
   if(!gem.length)return "";
@@ -1694,7 +1695,7 @@ function renderStart(){
   const el=$("#startView");if(!el)return;const t=today(),mk=t.slice(0,7),gw=Math.max(300,Math.min(1080,(el.clientWidth||document.body.clientWidth)-40));
   const vandaag=dagen.filter(d=>d.datum===t).sort((a,b)=>dagTijd(a)-dagTijd(b));
   const heeft=(rows)=>rows.some(r=>r.datum===t);
-  const taken=[["registratie","Registratieblad",heeft(regSheets)],["lampen","Lampen",heeft(lampRows)],["materialen","Materialen",heeft(matRows.filter(r=>r.soort!=="afschuren"))]];
+  const taken=[["registratie","Registratieblad",heeft(regSheets)],["lampen","Lampen",heeft(lampRows)],["materialen","Materialen",heeft(matRows.filter(r=>matSoort(r.soort)==="normaal"))]];
   const open=(rows)=>rows.filter(s=>statusVan(s)!=="opgelost");
   const oS=open(storingen),oP=open(punten);
   const blik=lak=>{const T=matTotalen(mk,lak);return LAK_K.reduce((s,k)=>s+(T.t[k]||0),0)};
@@ -1771,7 +1772,7 @@ let startRz,startW=window.innerWidth;window.addEventListener("resize",()=>{clear
   if(tab==="start")renderStart()},300)});
 // ===== herinnering: stipje op tabbladen als er vandaag nog iets mist =====
 function zetHerinnering(){const t=today(),actief=dagen.some(d=>d.datum===t);
-  [["registratie",regSheets],["lampen",lampRows],["materialen",matRows.filter(r=>r.soort!=="afschuren")]].forEach(([k,rows])=>{const b=document.querySelector(`#tabs [data-tab="${k}"]`);if(!b)return;
+  [["registratie",regSheets],["lampen",lampRows],["materialen",matRows.filter(r=>matSoort(r.soort)==="normaal")]].forEach(([k,rows])=>{const b=document.querySelector(`#tabs [data-tab="${k}"]`);if(!b)return;
     const mist=actief&&!rows.some(r=>r.datum===t);b.classList.toggle("mist",mist);b.title=mist?"Vandaag nog niet ingevuld":""})}
 setInterval(zetHerinnering,1500);
 // ===== offline: duidelijke melding en niet blijven hangen op opslaan =====
@@ -1838,7 +1839,7 @@ async function save(){
       {const oud=draft.id&&dagen.find(r=>r.id===draft.id);rec.aangemaakt=(oud&&(oud.aangemaakt||oud.bijgewerkt))||Date.now()}
       await ref.set(rec);
       draft.id=ref.id; selectedId=ref.id;draft.charge={...rec.charge};
-      if(chHas(rec.charge))for(const m of matRows.filter(m=>m.soort!=="afschuren"&&m.datum===rec.datum&&(!m.lak||!rec.lak||m.lak===rec.lak))){
+      if(chHas(rec.charge))for(const m of matRows.filter(m=>matSoort(m.soort)==="normaal"&&m.datum===rec.datum&&(!m.lak||!rec.lak||m.lak===rec.lak))){
         const nc=chObj(m.charge,true);let anders=false;CH_K.forEach(k=>{const v=String(rec.charge[k]||"").trim();if(v&&v!==nc[k]){nc[k]=v;anders=true}});
         if(anders){try{await db.collection("instellingen").doc(m.id).update({charge:nc});m.charge=nc}catch(e){}}}
       if(!dagen.find(r=>r.id===ref.id))dagen.push({id:ref.id,...rec}); else dagen=dagen.map(r=>r.id===ref.id?{id:ref.id,...rec}:r);
@@ -2351,13 +2352,14 @@ function buildWordBody(){
   const mr=matSorted().slice().reverse();
   if(!mr.length)B.push(wP("Nog geen materialen ingevuld."));
   else{
-    B.push(wTable([["Datum",...MATB.map(m=>m.groep==="schuur"?m.naam.replace("Schuurpapier ",""):m.naam+" ("+m.sub+")"),"Opmerking"],...mr.filter(r=>r.soort!=="afschuren").map(r=>[paperDate(r.datum),...MATB.map(m=>({t:fmt(LAK_K.includes(m.k)&&r[m.k+"B"]!=null?matTot(r,m.k):r[m.k]),align:"right"})),r.opmerking||""])],[1300,...MATB.map(m=>m.groep==="schuur"?820:1450),3350],{header:true}));
+    B.push(wTable([["Datum",...MATB.map(m=>m.groep==="schuur"?m.naam.replace("Schuurpapier ",""):m.naam+" ("+m.sub+")"),"Opmerking"],...mr.filter(r=>matSoort(r.soort)==="normaal").map(r=>[paperDate(r.datum),...MATB.map(m=>({t:fmt(LAK_K.includes(m.k)&&r[m.k+"B"]!=null?matTot(r,m.k):r[m.k]),align:"right"})),r.opmerking||""])],[1300,...MATB.map(m=>m.groep==="schuur"?820:1450),3350],{header:true}));
     const maanden=[...new Set(mr.map(r=>(r.datum||"").slice(0,7)).filter(Boolean))];
     B.push(wP("Totaal per maand",{style:"Kop2"}));
     const pcAll=perCharge(mr);
     if(pcAll.length){B.push(wP("Verbruik per charge",{style:"Kop2"}));
       B.push(wTable([["Soort","Charge","Blikken","Dagen","Van","Tot en met"],...pcAll.map(o=>[o.soort,{t:o.charge,b:true},{t:fmt(o.blik),align:"right"},{t:String(o.dagen),align:"right"},paperDate(o.van),paperDate(o.tot)])],[2600,3000,1500,1200,2200,2200],{header:true}))}
     B.push(wTable([["Maand","Dagen",...MATB.map(m=>m.groep==="schuur"?m.naam.replace("Schuurpapier ",""):m.naam)],...maanden.map(k=>{const T=matTotalen(k),d=parseDate(k+"-01");return [MAANDEN[d.getMonth()]+" "+d.getFullYear(),{t:String(T.n),align:"right"},...MATB.map(m=>({t:fmt(T.t[m.k]),align:"right"}))]})],[2200,800,...MATB.map(m=>m.groep==="schuur"?1000:1400)],{header:true}));
+    {const sc=mr.filter(r=>schTot(r));if(sc.length){B.push(wP("Schoonmaken",{style:"Kop2"}));B.push(wTable([["Datum",...SCH.map(m=>m.naam+" ("+m.meer+")"),"Opmerking"],...sc.map(r=>[paperDate(r.datum),...SCH.map(m=>({t:fmt(r[m.k]),align:"right"})),r.opmerking||""])],[1500,1800,5700],{header:true}))}}
     {const afs=mr.filter(r=>afsTot(r));if(afs.length){B.push(wP("Afschuur deuren",{style:"Kop2"}));B.push(wTable([["Datum",...AFS.map(m=>m.naam.replace("Afschuren ","")),"Totaal"],...afs.map(r=>[paperDate(r.datum),...AFS.map(m=>({t:fmt(r[m.k]),align:"right"})),{t:fmt(afsTot(r)),align:"right",b:true}])],[1500,...AFS.map(()=>1100),1200],{header:true}));B.push(wP("Afschuur deuren per maand",{style:"Kop2"}));B.push(wTable([["Maand",...AFS.map(m=>m.naam.replace("Afschuren ","")),"Totaal"],...maanden.map(k=>{const T=matTotalen(k),d=parseDate(k+"-01");return [MAANDEN[d.getMonth()]+" "+d.getFullYear(),...AFS.map(m=>({t:fmt(T.t[m.k]),align:"right"})),{t:fmt(afsTot(T.t)),align:"right",b:true}]}).filter(x=>x[x.length-1].t!=="0")],[2200,...AFS.map(()=>1100),1200],{header:true}))}}
   }
   B.push(wP("Storingen",{style:"Kop1",pageBreak:true}));
@@ -2632,11 +2634,12 @@ async function maakLogboekPdf(meld,opt){
   if(deel("materialen")){meld("Materialen…");kop1("Materialen");const mr=fMat.slice().reverse();
   if(!mr.length)alinea("Nog geen materialen ingevuld.");
   else{const kort=m=>m.groep==="schuur"?m.naam.replace("Schuurpapier ",""):m.naam;
-    tabel([["Datum","Lak",...MATB.map(kort),"Opmerking"],...mr.filter(r=>r.soort!=="afschuren").map(r=>[paperDate(r.datum),matLak(r)==="zwart"?"Zwart":matLak(r)==="wit"?"Wit":"",...MATB.map(m=>({t:fmt(LAK_K.includes(m.k)&&r[m.k+"B"]!=null?matTot(r,m.k):r[m.k]),align:"right"})),r.opmerking||""])],[13,8,...MATB.map(m=>m.groep==="schuur"?8:12),30],{header:true,sz:8});
+    tabel([["Datum","Lak",...MATB.map(kort),"Opmerking"],...mr.filter(r=>matSoort(r.soort)==="normaal").map(r=>[paperDate(r.datum),matLak(r)==="zwart"?"Zwart":matLak(r)==="wit"?"Wit":"",...MATB.map(m=>({t:fmt(LAK_K.includes(m.k)&&r[m.k+"B"]!=null?matTot(r,m.k):r[m.k]),align:"right"})),r.opmerking||""])],[13,8,...MATB.map(m=>m.groep==="schuur"?8:12),30],{header:true,sz:8});
     const pcAll=perCharge(mr);
     if(pcAll.length){kop2("Verbruik per charge");tabel([["Soort","Charge","Blikken","Dagen","Van","Tot en met"],...pcAll.map(o=>[o.soort,{t:o.charge,b:true},{t:fmt(o.blik),align:"right"},{t:String(o.dagen),align:"right"},paperDate(o.van),paperDate(o.tot)])],[26,30,15,12,22,22],{header:true})}
     const maanden=[...new Set(mr.map(r=>(r.datum||"").slice(0,7)).filter(Boolean))];
     kop2("Totaal per maand");tabel([["Maand","Lak","Dagen",...MATB.map(kort)],...maanden.flatMap(k=>["wit","zwart","alle"].map(l=>{const T=matTotalen(k,l),d=parseDate(k+"-01");return T.n?[MAANDEN[d.getMonth()]+" "+d.getFullYear(),{t:l==="alle"?"Totaal":l==="wit"?"Wit":"Zwart",b:l==="alle"},{t:String(T.n),align:"right"},...MATB.map(m=>({t:fmt(T.t[m.k]),align:"right",b:l==="alle"}))]:null}).filter(Boolean))],[22,9,8,...MATB.map(m=>m.groep==="schuur"?10:14)],{header:true})
+    {const sc=mr.filter(r=>schTot(r));if(sc.length){kop2("Schoonmaken");tabel([["Datum",...SCH.map(m=>m.naam+" ("+m.meer+")"),"Opmerking"],...sc.map(r=>[paperDate(r.datum),...SCH.map(m=>({t:fmt(r[m.k]),align:"right"})),r.opmerking||""])],[16,18,66],{header:true})}}
     {const afs=mr.filter(r=>afsTot(r));if(afs.length){kop2("Afschuur deuren");tabel([["Datum",...AFS.map(m=>m.naam.replace("Afschuren ","")),"Totaal"],...afs.map(r=>[paperDate(r.datum),...AFS.map(m=>({t:fmt(r[m.k]),align:"right"})),{t:fmt(afsTot(r)),align:"right",b:true}])],[16,...AFS.map(()=>12),14],{header:true});kop2("Afschuur deuren per maand");tabel([["Maand",...AFS.map(m=>m.naam.replace("Afschuren ","")),"Totaal"],...maanden.map(k=>{const T=matTotalen(k),d=parseDate(k+"-01");return [MAANDEN[d.getMonth()]+" "+d.getFullYear(),...AFS.map(m=>({t:fmt(T.t[m.k]),align:"right"})),{t:fmt(afsTot(T.t)),align:"right",b:true}]}).filter(x=>x[x.length-1].t!=="0")],[24,...AFS.map(()=>12),14],{header:true})}}}}
   // storingen, met foto's
   if(deel("storingen")){kop1("Storingen");const st=fSt;
@@ -3588,10 +3591,10 @@ let vrdKiezen=false;
 const vrdEigenKey=id=>"x_"+String(id).replace(/^vrd_/,"");
 function syncEigenMats(){for(let i=MATS.length-1;i>=0;i--)if(MATS[i].groep==="eigen")MATS.splice(i,1);
   vrdSorted().filter(it=>it.eigen&&it.opMat&&!it.uit).forEach(it=>{const e=VRD_EENH[it.eenheid]||VRD_EENH.stuks;MATS.push({k:vrdEigenKey(it.id),naam:(it.naam||"").replace(/\s*Likapal\s*/i," ").replace(/\s+/g," ").trim(),sub:it.code?"art. "+it.code:"",eenheid:e[0],meer:e[1],stap:1,groep:"eigen"})});
-  MATB=MATS.filter(m=>m.groep!=="afschuur");AFS=MATS.filter(m=>m.groep==="afschuur")}
+  MATB=MATS.filter(m=>m.groep!=="afschuur"&&m.groep!=="schoon");AFS=MATS.filter(m=>m.groep==="afschuur");SCH=MATS.filter(m=>m.groep==="schoon")}
 const VRD_KOPPEL=()=>[...MATS.filter(m=>m.groep==="lak"||m.groep==="verdunner").map(m=>({v:m.k,t:m.naam})),...VRD_KORRELS.map(g=>({v:"p"+g+",a"+g,t:"Schuurpapier P"+g+" (lakdag en afschuren)"}))];
 function vrdN(it){if(it.eigen){const e=VRD_EENH[it.eenheid]||VRD_EENH.stuks;return {keys:it.opMat&&it.id?[vrdEigenKey(it.id)]:[],schuur:false,eigen:true,per:1,min:+(it.min??0)||0,een:e[0],meer:e[1],sub:"eigen product"+(it.opMat?"":" · niet gekoppeld")}}
-  const keys=it.keys||(it.matKey?[it.matKey]:[]);const schuur=keys.some(k=>/^[pa]\d+$/.test(k));const m=MATS.find(x=>x.k===keys[0]);
+  const keys=(it.keys||(it.matKey?[it.matKey]:[])).slice();if(keys.includes("tm22")&&!keys.includes("stm22"))keys.push("stm22");const schuur=keys.some(k=>/^[pa]\d+$/.test(k));const m=MATS.find(x=>x.k===keys[0]);
   return {keys,schuur,per:schuur?(+it.per||10):1,min:+(it.min??it.minColli??0)||0,een:schuur?"bundel":(m&&m.eenheid)||"blik",meer:schuur?"bundels":(m&&m.meer)||"blikken",sub:schuur?`bundel van ${+it.per||10} stuks`:(m&&m.sub)||""}}
 function vrdSorted(){return vrdRows.filter((r,i,a)=>a.findIndex(x=>x.id===r.id)===i).sort((a,b)=>(a.volgorde??99)-(b.volgorde??99)||(a.naam||"").localeCompare(b.naam||""))}
 const vrdNaTel=(it,datum,t)=>{const van=it.telDatum||"";if((datum||"")>van)return true;if((datum||"")<van)return false;return !it.telT||(t||0)>it.telT};
@@ -3953,8 +3956,10 @@ const MATS=[
   {k:"p220",naam:"Schuurpapier P220",sub:"",eenheid:"",meer:"",stap:1,groep:"schuur"},
   {k:"p150",naam:"Schuurpapier P150",sub:"",eenheid:"",meer:"",stap:1,groep:"schuur"},
   {k:"p100",naam:"Schuurpapier P100",sub:"",eenheid:"",meer:"",stap:1,groep:"schuur"},
+  {k:"stm22",naam:"Verdunner",sub:"jerrycan 25 L · schoonmaken",eenheid:"jerrycan",meer:"jerrycans",stap:0.5,groep:"schoon",kort:"TM22 schoon"},
   ...["500","360","220","150","100"].map(g=>({k:"a"+g,naam:"Afschuren P"+g,sub:"",eenheid:"",meer:"",stap:1,groep:"afschuur"}))];
-let MATB=MATS.filter(m=>m.groep!=="afschuur"),AFS=MATS.filter(m=>m.groep==="afschuur");
+let MATB=MATS.filter(m=>m.groep!=="afschuur"&&m.groep!=="schoon"),AFS=MATS.filter(m=>m.groep==="afschuur"),SCH=MATS.filter(m=>m.groep==="schoon");
+const matSoort=x=>x==="afschuren"||x==="schoonmaken"?x:"normaal";const schTot=r=>SCH.reduce((s,m)=>s+(r[m.k]||0),0);
 const afsTot=r=>AFS.reduce((s,m)=>s+(r[m.k]||0),0);
 let matRows=[],matLoaded=false,matSel=null,matDraft=null,matDirty=false,matSaving=false,matSaved=false,matErr="",matDel=false,matArmed=false,matKiezen=false,matWeergave="totaal";
 const LAK_K=["primer","grondlak","deklak"];
@@ -3971,20 +3976,20 @@ function perCharge(rows){const map={};
 function matTot(r,k){return (r[k]||0)+(LAK_K.includes(k)?(r[k+"B"]||0):0)}
 function matLak(r){return r.lak||(lakdagOp(r.datum)||{}).lak||null}
 let matLakFilter="alle";
-function matBlank(soort){const o={id:null,datum:today(),opmerking:"",chargeAangepast:false,lak:null,soort:soort==="afschuren"?"afschuren":"normaal"};o.lak=o.soort==="afschuren"?null:matLak(o);MATS.forEach(m=>o[m.k]=null);LAK_K.forEach(k=>o[k+"B"]=null);o.charge=chargesVoor(o);return o}
-function matFrom(r){const o={id:r.id,datum:r.datum||"",opmerking:r.opmerking||"",chargeAangepast:false,lak:r.soort==="afschuren"?null:matLak(r),soort:r.soort==="afschuren"?"afschuren":"normaal"};MATS.forEach(m=>o[m.k]=r[m.k]??null);LAK_K.forEach(k=>o[k+"B"]=r[k+"B"]??null);o.charge=chargesVoor(r);return o}
+function matBlank(soort){const o={id:null,datum:today(),opmerking:"",chargeAangepast:false,lak:null,soort:matSoort(soort)};o.lak=o.soort!=="normaal"?null:matLak(o);MATS.forEach(m=>o[m.k]=null);LAK_K.forEach(k=>o[k+"B"]=null);o.charge=chargesVoor(o);return o}
+function matFrom(r){const o={id:r.id,datum:r.datum||"",opmerking:r.opmerking||"",chargeAangepast:false,lak:matSoort(r.soort)!=="normaal"?null:matLak(r),soort:matSoort(r.soort)};MATS.forEach(m=>o[m.k]=r[m.k]??null);LAK_K.forEach(k=>o[k+"B"]=r[k+"B"]??null);o.charge=chargesVoor(r);return o}
 function matSorted(){return matRows.slice().sort((a,b)=>(b.datum||"").localeCompare(a.datum||"")||(b.bijgewerkt||0)-(a.bijgewerkt||0))}
 const matAantal=(m,v)=>v==null?"":fmt(v)+(m.eenheid?" "+(v===1?m.eenheid:m.meer):"");
 function matGuard(opnieuw){if(!matDirty)return true;vraagOpslaan("materialen",opnieuw);return false}
-function matOpen(id){if(!matGuard(()=>matOpen(id)))return;matKiezen=false;const r=matRows.find(x=>x.id===id);if(r&&matWeergave!=="totaal")matWeergave=r.soort==="afschuren"?"afschuren":"normaal";matSel=id;matDraft=r?matFrom(r):null;matDirty=false;matSaved=false;matErr="";matDel=false;renderMatList();renderMatSheet()}
+function matOpen(id){if(!matGuard(()=>matOpen(id)))return;matKiezen=false;const r=matRows.find(x=>x.id===id);if(r&&matWeergave!=="totaal")matWeergave=matSoort(r.soort);matSel=id;matDraft=r?matFrom(r):null;matDirty=false;matSaved=false;matErr="";matDel=false;renderMatList();renderMatSheet()}
 function matNaarBlad(){if(innerWidth<900)setTimeout(()=>{const e=$("#matSheet");if(e)e.scrollIntoView({behavior:"smooth",block:"start"})},30)}
 function matNew(soort){if(!matGuard(()=>matNew(soort)))return;
-  if(soort!=="normaal"&&soort!=="afschuren"){matSel=null;matDraft=null;matDirty=false;matErr="";matDel=false;matKiezen=true;renderMatList();renderMatSheet();matNaarBlad();return}
-  {const t=today(),ld=lakdagOp(t),ms=matRows.filter(x=>x.datum===t&&(x.soort==="afschuren")===(soort==="afschuren")&&(soort==="afschuren"||!ld||!ld.lak||matLak(x)===ld.lak));
+  if(soort!=="normaal"&&soort!=="afschuren"&&soort!=="schoonmaken"){matSel=null;matDraft=null;matDirty=false;matErr="";matDel=false;matKiezen=true;renderMatList();renderMatSheet();matNaarBlad();return}
+  {const t=today(),ld=lakdagOp(t),ms=matRows.filter(x=>x.datum===t&&matSoort(x.soort)===soort&&(soort!=="normaal"||!ld||!ld.lak||matLak(x)===ld.lak));
    if(ms.length===1){matKiezen=false;if(matWeergave!=="totaal")matWeergave=soort;matOpen(ms[0].id);toast("Er was al een blad voor vandaag, dat is geopend.");return}}
   matKiezen=false;if(matWeergave!=="totaal")matWeergave=soort;matNaarBlad();matSel="__new";matDraft=matBlank(soort);matDirty=true;matSaved=false;matErr="";matDel=false;renderMatList();renderMatSheet()}
 function matTotalen(maandKey,lak,soort){const t={};MATS.forEach(m=>t[m.k]=0);let n=0;
-  matRows.filter(r=>(r.datum||"").slice(0,7)===maandKey&&(!lak||lak==="alle"||matLak(r)===lak)&&(!soort||(r.soort==="afschuren")===(soort==="afschuren"))).forEach(r=>{if(soort||r.soort!=="afschuren")n++;MATS.forEach(m=>t[m.k]+=matTot(r,m.k))});return {t,n}}
+  matRows.filter(r=>(r.datum||"").slice(0,7)===maandKey&&(!lak||lak==="alle"||matLak(r)===lak)&&(!soort||matSoort(r.soort)===soort)).forEach(r=>{if(soort||matSoort(r.soort)==="normaal")n++;MATS.forEach(m=>t[m.k]+=matTot(r,m.k))});return {t,n}}
 let matMaand=today().slice(0,7);
 function maandStap(mk,n){const [y,m]=mk.split("-").map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
 function maandNaam(mk){const d=parseDate(mk+"-01");return MAANDEN[d.getMonth()]+" "+d.getFullYear()}
@@ -4000,24 +4005,25 @@ function renderMatList(){
   $("#mPrev").onclick=()=>ga(maandStap(matMaand,-1));
   $("#mNext").onclick=()=>{if(matMaand<nu)ga(maandStap(matMaand,1))};
   $("#mSel").onchange=e=>ga(e.target.value);
-  const isA=matWeergave==="afschuren",isT=matWeergave==="totaal";$("#matKop").textContent=isA?"Afschuur deuren":isT?"Alles samen":"Materialen per lakdag";const lf=isA||isT?"alle":matLakFilter;const T=matTotalen(matMaand,lf,isT?null:matWeergave);
-  const rows=matSorted().filter(r=>(r.datum||"").slice(0,7)===matMaand&&(lf==="alle"||matLak(r)===lf)&&(isT||(r.soort==="afschuren")===isA));
+  const isA=matWeergave==="afschuren",isS=matWeergave==="schoonmaken",isT=matWeergave==="totaal";$("#matKop").textContent=isA?"Afschuur deuren":isS?"Schoonmaken":isT?"Alles samen":"Materialen per lakdag";const lf=isA||isS||isT?"alle":matLakFilter;const T=matTotalen(matMaand,lf,isT?null:matWeergave);
+  const rows=matSorted().filter(r=>(r.datum||"").slice(0,7)===matMaand&&(lf==="alle"||matLak(r)===lf)&&(isT||matSoort(r.soort)===matWeergave));
   const nDag=isT?new Set(rows.map(r=>r.datum)).size:T.n;
   const sw=m=>m.groep==="schuur"?(T.t[m.k]||0)+(T.t["a"+m.k.slice(1)]||0):T.t[m.k];
   const afsAny=AFS.some(m=>T.t[m.k]);
-  tot.innerHTML=`<div class="reg-filter mat-soortf" style="margin-bottom:8px">${[["totaal","Totaal"],["normaal","Lakdag"],["afschuren","Afschuur deuren"]].map(([k,t])=>`<button type="button" data-msf="${k}" aria-pressed="${matWeergave===k}">${t}</button>`).join("")}</div>${isA||isT?"":`<div class="reg-filter mat-lakf">${[["alle","Alle"],["wit","Wit"],["zwart","Zwart"]].map(([k,t])=>`<button type="button" data-mlf="${k}" aria-pressed="${matLakFilter===k}">${t}</button>`).join("")}</div>`}<div class="mat-tot-h">${isT?"Alles samen":"Totaal"} ${maandNaam(matMaand)}${lf!=="alle"?" · "+(matLakFilter==="wit"?"wit":"zwart"):""} <span>${nDag} dag${nDag===1?"":"en"}</span></div>
-    <dl>${(isA?AFS:MATB).map(m=>`<dt>${esc(isA?m.naam.replace("Afschuren ","Schuurp. "):m.naam.replace("Schuurpapier ","Schuurp. "))}</dt><dd>${fmt(isT?sw(m):T.t[m.k])}</dd>`).join("")}</dl>
+  tot.innerHTML=`<div class="reg-filter mat-soortf" style="margin-bottom:8px">${[["totaal","Totaal"],["normaal","Lakdag"],["afschuren","Afschuur deuren"],["schoonmaken","Schoonmaken"]].map(([k,t])=>`<button type="button" data-msf="${k}" aria-pressed="${matWeergave===k}">${t}</button>`).join("")}</div>${isA||isS||isT?"":`<div class="reg-filter mat-lakf">${[["alle","Alle"],["wit","Wit"],["zwart","Zwart"]].map(([k,t])=>`<button type="button" data-mlf="${k}" aria-pressed="${matLakFilter===k}">${t}</button>`).join("")}</div>`}<div class="mat-tot-h">${isT?"Alles samen":"Totaal"} ${maandNaam(matMaand)}${lf!=="alle"?" · "+(matLakFilter==="wit"?"wit":"zwart"):""} <span>${nDag} dag${nDag===1?"":"en"}</span></div>
+    <dl>${(isA?AFS:isS?SCH:MATB).map(m=>`<dt>${esc(isA?m.naam.replace("Afschuren ","Schuurp. "):m.naam.replace("Schuurpapier ","Schuurp. "))}</dt><dd>${fmt(isT?sw(m):T.t[m.k])}</dd>`).join("")}</dl>
+    ${isT&&SCH.some(m=>T.t[m.k])?`<div class="mat-tot-h" style="margin-top:10px">Schoonmaken</div><dl>${SCH.filter(m=>T.t[m.k]).map(m=>`<dt>${esc(m.naam)}</dt><dd>${fmt(T.t[m.k])}</dd>`).join("")}</dl>`:""}
     ${isT&&afsAny?`<div class="mat-tot-h" style="margin-top:10px">Waarvan afschuur deuren</div><dl>${AFS.filter(m=>T.t[m.k]).map(m=>`<dt>${esc(m.naam.replace("Afschuren ","Schuurp. "))}</dt><dd>${fmt(T.t[m.k])}</dd>`).join("")}</dl>`:""}`;
-  const pc=isA?[]:perCharge(rows.filter(r=>r.soort!=="afschuren"));
+  const pc=isA||isS?[]:perCharge(rows.filter(r=>matSoort(r.soort)==="normaal"));
   if(pc.length)tot.innerHTML+=`<div class="mat-tot-h" style="margin-top:10px">Per charge</div><dl>${pc.map(o=>`<dt>${esc(o.soort)} <span class="chg">${esc(o.charge)}</span></dt><dd>${fmt(o.blik)}</dd>`).join("")}</dl>`;
   tot.querySelectorAll("[data-msf]").forEach(b=>b.onclick=()=>{matWeergave=b.dataset.msf;renderMatList()});tot.querySelectorAll("[data-mlf]").forEach(b=>b.onclick=()=>{matLakFilter=b.dataset.mlf;renderMatList()});
   $("#matCount").textContent=String(rows.length);telTotalen(tot);
   let h="";
-  if(matSel==="__new"&&(isT||(matDraft&&matDraft.soort==="afschuren")===isA))h+=`<li><button type="button" aria-current="true"><span><span class="d">Nieuwe dag</span><br><span class="wd">nog niet opgeslagen</span></span><span class="cond"></span></button></li>`;
+  if(matSel==="__new"&&(isT||matSoort(matDraft&&matDraft.soort)===matWeergave))h+=`<li><button type="button" aria-current="true"><span><span class="d">Nieuwe dag</span><br><span class="wd">nog niet opgeslagen</span></span><span class="cond"></span></button></li>`;
   if(!rows.length&&matSel!=="__new")h+=`<li class="empty">${matMaand===nu?'Deze maand is nog niets ingevuld. Klik op <b>+ Materialen invullen</b>.':`Niets ingevuld in ${maandNaam(matMaand)}.`}</li>`;
-  for(const r of rows){const dd=parseDate(r.datum),rA=r.soort==="afschuren";
+  for(const r of rows){const dd=parseDate(r.datum),rA=r.soort==="afschuren",rS=r.soort==="schoonmaken";
     const lak=LAK_K.reduce((s,k)=>s+matTot(r,k),0),sch=MATS.filter(m=>m.groep==="schuur").map(m=>m.k).reduce((s,k)=>s+(r[k]||0),0);
-    h+=`<li><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===matSel}"><span><span class="d">${esc(shortDate(r.datum))}</span> ${rA?(isT?'<span class="afs-tag">afschuur</span>':""):lakBadge(matLak(r))}<br><span class="wd">${dd?DAGEN[dd.getDay()]:""}</span></span><span class="cond">${rA?`${fmt(afsTot(r))} vellen<br>schuurpapier`:`${fmt(lak)} blik lak<br>${fmt(sch)} schuurpapier`}</span></button></li>`}
+    h+=`<li><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===matSel}"><span><span class="d">${esc(shortDate(r.datum))}</span> ${rA?(isT?'<span class="afs-tag">afschuur</span>':""):rS?(isT?'<span class="afs-tag sch-tag">schoonmaken</span>':""):lakBadge(matLak(r))}<br><span class="wd">${dd?DAGEN[dd.getDay()]:""}</span></span><span class="cond">${rS?`${fmt(schTot(r))} jerrycan<br>verdunner`:rA?`${fmt(afsTot(r))} vellen<br>schuurpapier`:`${fmt(lak)} blik lak<br>${fmt(sch)} schuurpapier`}</span></button></li>`}
   ul.innerHTML=h;ul.querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>matOpen(b.dataset.id));
 }
 function renderMatSheet(){
@@ -4025,15 +4031,16 @@ function renderMatSheet(){
   if(!matDraft&&matKiezen){
     el.innerHTML=`<div class="blank"><strong>Wat wil je invullen?</strong>
       <div class="mat-kies"><button class="btn primary" type="button" data-soort="normaal">Materialen lakdag<small>lak, verdunner en schuurpapier</small></button>
-      <button class="btn primary" type="button" data-soort="afschuren">Afschuur deuren<small>schuurpapier P500 t/m P100</small></button></div>
+      <button class="btn primary" type="button" data-soort="afschuren">Afschuur deuren<small>schuurpapier P500 t/m P100</small></button>
+      <button class="btn primary" type="button" data-soort="schoonmaken">Schoonmaken<small>verdunner</small></button></div>
       <button class="btn" type="button" id="matKiesNee">Annuleren</button></div>`;
     el.querySelectorAll("[data-soort]").forEach(b=>b.onclick=()=>matNew(b.dataset.soort));
     $("#matKiesNee").onclick=()=>{matKiezen=false;renderMatSheet()};return}
   if(!matDraft){
     el.innerHTML=`<div class="blank"><strong>${matLoaded?"Kies een dag":"Laden…"}</strong><span>Selecteer een dag in de lijst, of vul een nieuw blad in.</span><button class="btn primary" type="button" id="matBlankNew">+ Materialen invullen</button></div>`;
     $("#matBlankNew").onclick=()=>matNew();return}
-  const r=matDraft,isNew=!r.id,isAfs=r.soort==="afschuren";
-  const dubbelR=matRows.find(x=>x.id!==r.id&&x.datum===r.datum&&(isAfs||matLak(x)===r.lak)&&(x.soort==="afschuren")===isAfs),dubbel=!!dubbelR;
+  const r=matDraft,isNew=!r.id,isAfs=r.soort==="afschuren",isSch=r.soort==="schoonmaken";
+  const dubbelR=matRows.find(x=>x.id!==r.id&&x.datum===r.datum&&(r.soort!=="normaal"||matLak(x)===r.lak)&&matSoort(x.soort)===r.soort),dubbel=!!dubbelR;
   const stp=(k,naam,cls)=>`<div class="stepper ${cls}">
           <button type="button" data-step="-1" data-k="${k}" aria-label="${naam} minder">−</button>
           <input id="mat-${k}" data-k="${k}" inputmode="decimal" autocomplete="off" value="${esc(fmt(r[k]))}" placeholder="0" aria-label="${naam}">
@@ -4063,17 +4070,17 @@ function renderMatSheet(){
       </div>`:""}
       ${LAK_K.includes(m.k)?`<div class="mat-ch"><label for="mch-${m.k}">Charge</label><div class="ch2"><div class="inp"><input id="mch-${m.k}" data-ch="${m.k}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(r.charge?.[m.k]||"")}" placeholder="charge 1" aria-label="${esc(m.naam)} charge 1"></div><div class="inp"><input id="mch-${m.k}2" data-ch="${m.k}2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(r.charge?.[m.k+"2"]||"")}" placeholder="charge 2" aria-label="${esc(m.naam)} charge 2"></div></div></div>`:""}
     </div>`;
-  el.innerHTML=`<div class="sheet-head"><div><div class="title">${isAfs?"Afschuur deuren":"Materialen"} ${esc(r.datum?longDate(r.datum):"")}</div><div class="sub">${isNew?"Nieuwe dag":"Opgeslagen dag"} ${statusHtml(matSaving,matDirty,matSaved)} ${isNew?"":doorTxt(matRows.find(x=>x.id===matSel))}</div></div></div>
-    <div class="section"><h3>${isAfs?"Datum":"Lakdag"}</h3>
-      ${isAfs?"":`<div class="field lak-veld"><label>Gebruikte lak</label>${lakKeuze(r.lak,"mlak")}${!r.lak?'<span class="hint" style="color:var(--warn);font-family:var(--f-body)">Kies wit of zwart.</span>':lakdagOp(r.datum,r.lak)&&lakdagOp(r.datum,r.lak).lak===r.lak?'<span class="hint" style="font-family:var(--f-body)">Gelijk aan de lakdag van deze datum.</span>':""}</div>`}
+  el.innerHTML=`<div class="sheet-head"><div><div class="title">${isAfs?"Afschuur deuren":isSch?"Schoonmaken":"Materialen"} ${esc(r.datum?longDate(r.datum):"")}</div><div class="sub">${isNew?"Nieuwe dag":"Opgeslagen dag"} ${statusHtml(matSaving,matDirty,matSaved)} ${isNew?"":doorTxt(matRows.find(x=>x.id===matSel))}</div></div></div>
+    <div class="section"><h3>${isAfs||isSch?"Datum":"Lakdag"}</h3>
+      ${isAfs||isSch?"":`<div class="field lak-veld"><label>Gebruikte lak</label>${lakKeuze(r.lak,"mlak")}${!r.lak?'<span class="hint" style="color:var(--warn);font-family:var(--f-body)">Kies wit of zwart.</span>':lakdagOp(r.datum,r.lak)&&lakdagOp(r.datum,r.lak).lak===r.lak?'<span class="hint" style="font-family:var(--f-body)">Gelijk aan de lakdag van deze datum.</span>':""}</div>`}
       <div class="conds" style="grid-template-columns:minmax(0,260px)"><div class="field"><label for="mat-datum">Datum</label><div class="inp"><input id="mat-datum" type="date" value="${esc(r.datum)}" style="font-size:16px"></div>
       ${dubbel?`<span class="hint" style="color:var(--warn);font-family:var(--f-body)">${isAfs?"Er is al een ander afschuurblad":"Er is al een ander materialenblad"} voor deze datum${isAfs?"":" en deze lak"}. <button type="button" class="linkbtn" id="matDubbelOpen">Dat blad openen</button></span>`:""}
-      <span class="hint" style="font-family:var(--f-body)">${isAfs?"Vul alleen het schuurpapier in dat je gebruikt hebt bij het afschuren van deuren.":lakdagOp(r.datum,r.lak)?"Charges komen uit de lakdag van deze datum en lak. Pas je ze hier aan, dan wordt de lakdag ook bijgewerkt.":"Er is nog geen lakdag op deze datum. De charges worden bij dit materialenblad bewaard en komen mee als je de lakdag later aanmaakt."}</span></div></div></div>
-${isAfs?`    <div class="section"><h3>Schuurpapier</h3><div class="mat-grid vier">${AFS.map(kaart).join("")}</div></div>`:`    <div class="section"><h3>Lak</h3><div class="mat-grid een">${MATS.filter(m=>m.groep==="lak").map(kaart).join("")}</div></div>
+      <span class="hint" style="font-family:var(--f-body)">${isSch?"Vul de verdunner in die je gebruikt hebt bij het schoonmaken. Dit gaat van de voorraad Butylacethaat af.":isAfs?"Vul alleen het schuurpapier in dat je gebruikt hebt bij het afschuren van deuren.":lakdagOp(r.datum,r.lak)?"Charges komen uit de lakdag van deze datum en lak. Pas je ze hier aan, dan wordt de lakdag ook bijgewerkt.":"Er is nog geen lakdag op deze datum. De charges worden bij dit materialenblad bewaard en komen mee als je de lakdag later aanmaakt."}</span></div></div></div>
+${isSch?`    <div class="section"><h3>Verdunner</h3><div class="mat-grid drie">${SCH.map(kaart).join("")}</div></div>`:isAfs?`    <div class="section"><h3>Schuurpapier</h3><div class="mat-grid vier">${AFS.map(kaart).join("")}</div></div>`:`    <div class="section"><h3>Lak</h3><div class="mat-grid een">${MATS.filter(m=>m.groep==="lak").map(kaart).join("")}</div></div>
     <div class="section"><h3>Verdunner</h3><div class="mat-grid drie">${MATS.filter(m=>m.groep==="verdunner").map(kaart).join("")}</div></div>
     <div class="section"><h3>Schuurpapier</h3><div class="mat-grid vier">${MATS.filter(m=>m.groep==="schuur").map(kaart).join("")}</div></div>`}
-${MATS.some(m=>m.groep==="eigen")?`    <div class="section"><h3>Overig</h3><div class="mat-grid vier">${MATS.filter(m=>m.groep==="eigen").map(kaart).join("")}</div></div>`:""}
-    <div class="section"><h3><label for="mat-opm" style="all:inherit">Opmerking</label></h3><textarea id="mat-opm" placeholder="Bijv. nieuwe batch lak geopend, blik deels gebruikt…" style="min-height:80px">${esc(r.opmerking)}</textarea></div>
+${!isSch&&MATS.some(m=>m.groep==="eigen")?`    <div class="section"><h3>Overig</h3><div class="mat-grid vier">${MATS.filter(m=>m.groep==="eigen").map(kaart).join("")}</div></div>`:""}
+    <div class="section"><h3><label for="mat-opm" style="all:inherit">Opmerking</label></h3><textarea id="mat-opm" placeholder="${isSch?"Bijv. walsen en bakken schoongemaakt na zwart":"Bijv. nieuwe batch lak geopend, blik deels gebruikt…"}" style="min-height:80px">${esc(r.opmerking)}</textarea></div>
     <div class="foot">
       <div class="grp">${matDel?`<span class="confirm">Deze dag ${isNew?"weggooien":"verwijderen"}? <button class="btn danger-solid" type="button" id="matDelYes">Ja</button><button class="btn" type="button" id="matDelNo">Annuleren</button></span>`:`<button class="btn danger" type="button" id="matDelBtn">${isNew?"Weggooien":"Verwijderen"}</button>`}</div>
       <div class="grp">${matErr?`<span class="err">${esc(matErr)}</span>`:""}<button class="btn primary" type="button" id="matSave" ${matSaving||!matDirty?"disabled":""}>Opslaan</button></div>
@@ -4103,12 +4110,12 @@ function matFout(sel){renderMatSheet();toast(matErr,null,null,5000);tril([60,40,
   setTimeout(()=>{const d=document.querySelector(sel)||document.querySelector("#matSheet .err");if(d){d.scrollIntoView({behavior:"smooth",block:"center"});d.classList.add("knipper");setTimeout(()=>d.classList.remove("knipper"),1800)}},50)}
 async function saveMat(){const vrdVoor=vrdLaagIds();
   const r=matDraft;if(!r.datum){matErr="Vul een datum in.";return matFout("#mat-datum")}
-  if(r.soort!=="afschuren"&&!(r.lak||matLak(r))&&["primer","grondlak","deklak"].some(k=>matTot(r,k)>0)){matErr="Kies witte of zwarte lak, dan gaan de blikken van de juiste voorraad af.";return matFout("#matSheet .lakkeuze")}
+  if(matSoort(r.soort)==="normaal"&&!(r.lak||matLak(r))&&["primer","grondlak","deklak"].some(k=>matTot(r,k)>0)){matErr="Kies witte of zwarte lak, dan gaan de blikken van de juiste voorraad af.";return matFout("#matSheet .lakkeuze")}
   matSaving=true;matErr="";renderMatSheet();
   try{const ch=chObj(r.charge,true);
-    const oudM=r.id&&matRows.find(x=>x.id===r.id);const rec={aangemaakt:(oudM&&(oudM.aangemaakt||oudM.bijgewerkt))||Date.now(),soort:r.soort==="afschuren"?"afschuren":"normaal",datum:r.datum,lak:r.soort==="afschuren"?null:(r.lak||matLak(r)),opmerking:(r.opmerking||"").trim(),charge:ch,bijgewerkt:Date.now()};MATS.forEach(m=>rec[m.k]=r[m.k]??null);LAK_K.forEach(k=>rec[k+"B"]=r[k+"B"]??null);
+    const oudM=r.id&&matRows.find(x=>x.id===r.id);const rec={aangemaakt:(oudM&&(oudM.aangemaakt||oudM.bijgewerkt))||Date.now(),soort:matSoort(r.soort),datum:r.datum,lak:matSoort(r.soort)!=="normaal"?null:(r.lak||matLak(r)),opmerking:(r.opmerking||"").trim(),charge:ch,bijgewerkt:Date.now()};MATS.forEach(m=>rec[m.k]=r[m.k]??null);LAK_K.forEach(k=>rec[k+"B"]=r[k+"B"]??null);
     const id=r.id||DOC_ID("mat_");await db.collection("instellingen").doc(id).set(rec);
-    const ld=r.soort==="afschuren"?null:lakdagOp(r.datum,r.lak);
+    const ld=matSoort(r.soort)!=="normaal"?null:lakdagOp(r.datum,r.lak);
     const ldCh=ld?chMerge(ch,ld.charge):null;if(ld&&CH_K.some(k=>((ld.charge&&ld.charge[k])||"")!==ldCh[k])){await db.collection("lakdagen").doc(ld.id).update({charge:ldCh});ld.charge=ldCh;
       if(draft&&draft.id===ld.id){if(!dirty)draft.charge={...ldCh};else draft.charge=chMerge(draft.charge,ldCh)}}
     r.chargeAangepast=false;
