@@ -4308,7 +4308,7 @@ const groetAan=()=>{try{return localStorage.getItem("groet")!=="0"}catch(e){retu
 function toonGroet(koud){if(!groetAan()||document.getElementById("groetV"))return;let st={};try{st=JSON.parse(localStorage.getItem("groetSt")||"{}")}catch(e){}
   const nu=Date.now(),dag=today(),u=new Date().getHours(),deel=u<12?"morgen":u<18?"middag":"avond",weg=nu-(+st.gezien||0);
   if(st.dag!==dag)st={dag,delen:[]};let wat=null;
-  if(!st.delen.includes(deel)){wat=deel;st.delen.push(deel)}else if(weg>=30*60e3)wat="terug";
+  if(!st.delen.includes(deel)){wat=deel;st.delen.push(deel)}else if(weg>=10*60e3)wat="terug";
   st.gezien=nu;try{localStorage.setItem("groetSt",JSON.stringify(st))}catch(e){}
   if(!wat)return;
   const v=document.createElement("div");v.id="groetV";v.setAttribute("role","status");v.innerHTML=`<img src="groet-${wat}.webp" alt="${{morgen:"Goedemorgen!",middag:"Goedemiddag!",avond:"Goedenavond!",terug:"Daar ben je weer!"}[wat]}">`;
