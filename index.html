@@ -917,7 +917,7 @@ main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{posi
 }
 .sch-tag{background:#e3f2ec!important;color:#1f7a4d!important}
 .graf-wrap{position:relative}.g-hit{fill:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.g-tip{position:absolute;z-index:5;pointer-events:none;background:var(--fg);color:var(--panel);font-size:12.5px;font-weight:600;line-height:1.25;padding:5px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.25);animation:popIn .15s ease-out both}
+.g-tip{position:absolute;z-index:5;pointer-events:none;background:var(--fg);color:var(--panel);font-size:12.5px;font-weight:600;line-height:1.25;padding:5px 9px;border-radius:8px;white-space:pre;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.25);animation:popIn .15s ease-out both}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -1598,11 +1598,11 @@ function tijdlijnHtml(t,lv,krV){if(!lv)return "";
     <ol class="tl">${st.map(([nm,ok,tb,x],i)=>`<li class="${ok?"ok":i===vlg?"nu":""}"><button type="button" data-todo="${tb}" data-x="${esc(x)}"><span class="tl-dot">${ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':i+1}</span><span class="tl-nm">${nm}</span></button></li>`).join("")}</ol></section>`}
 function verbruikHtml(gw){const wk=d=>{const x=new Date(d+"T12:00:00");const dag=(x.getDay()+6)%7;x.setDate(x.getDate()-dag);return x.toISOString().slice(0,10)};
   const nu=wk(today()),per={};let week=0,schuur=0;
-  matRows.filter(r=>matSoort(r.soort)==="normaal"&&r.datum).forEach(r=>{const lak=matLak(r)||"",k=r.datum+"|"+lak,v=LAK_K.reduce((a,x)=>a+matTot(r,x),0);(per[k]=per[k]||{datum:r.datum,lak,y:0}).y+=v;
+  matRows.filter(r=>matSoort(r.soort)==="normaal"&&r.datum).forEach(r=>{const lak=matLak(r)||"",k=r.datum+"|"+lak,v=LAK_K.reduce((a,x)=>a+matTot(r,x),0);const o=(per[k]=per[k]||{datum:r.datum,lak,y:0,s:{}});o.y+=v;LAK_K.forEach(x=>o.s[x]=(o.s[x]||0)+matTot(r,x));
     if(wk(r.datum)===nu){week+=v;schuur+=MATS.filter(m=>/^p\d/.test(m.k)).reduce((a,m)=>a+matTot(r,m.k),0)}});
   const dagen=Object.values(per).filter(d=>d.y>0).sort((a,b)=>a.datum.localeCompare(b.datum)||a.lak.localeCompare(b.lak)).slice(-15);
   if(!dagen.length)return "";
-  const pts=dagen.map(d=>({x:shortDate(d.datum),y:Math.round(d.y*10)/10,kleur:d.lak==="zwart"?"#151515":d.lak==="wit"?"#9aa6b8":"var(--accent)",tip:`${longDate(d.datum)}${d.lak?" · "+d.lak:""} · ${fmt(Math.round(d.y*10)/10)} blikken`}));
+  const pts=dagen.map(d=>({x:shortDate(d.datum),y:Math.round(d.y*10)/10,kleur:d.lak==="zwart"?"#151515":d.lak==="wit"?"#9aa6b8":"var(--accent)",tip:`${longDate(d.datum)}${d.lak?" · "+d.lak:""} · ${fmt(Math.round(d.y*10)/10)} blikken\n${LAK_K.filter(x=>d.s[x]>0).map(x=>`${x==="primer"?"Primer":x==="grondlak"?"Grondlak":"Deklak"}: ${fmt(Math.round(d.s[x]*10)/10)}`).join(" · ")}`}));
   const g=dagen.reduce((a,d)=>a+d.y,0)/dagen.length;
   return `<section class="tegel t-breed"><h3>Lakverbruik per lakdag <span class="tegel-sub">primer, grondlak en deklak in blikken · laatste ${dagen.length} lakdagen</span></h3>
     ${lijnGrafiek(pts,{w:gw,h:170,min:0,label:"Lakverbruik per lakdag"})}
