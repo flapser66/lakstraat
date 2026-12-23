@@ -936,6 +936,12 @@ main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{posi
 .mat-tot-d>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 0;user-select:none}.mat-tot-d>summary::-webkit-details-marker{display:none}
 .mat-tot-d>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(45deg);margin:-4px 4px 0 2px;transition:transform .2s;order:3}
 .mat-tot-d[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.mat-tot-d>summary>span{margin-left:auto}
+.lamp-oud{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.lamp-maand>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.lamp-maand>summary::-webkit-details-marker{display:none}.lamp-maand>summary span{opacity:.6;margin-left:auto}
+.lamp-maand>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(45deg);margin:-4px 2px 0 0;transition:transform .2s}
+.lamp-maand[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.lamp-maand[open]>summary{border-radius:12px 12px 0 0}
+.lamp-nu-kop,.lamp-maand>summary b{text-transform:capitalize}.lamp-nu-kop{margin:8px 0 6px;font-size:16px}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -1536,7 +1542,7 @@ function updateDelta(id){
 // ===== in- en uitzoomen op de papieren bladen (lampen, registratieblad) =====
 const ZOOM_STAP=[0.2,0.25,0.3,0.35,0.4,0.5,0.6,0.7,0.8,0.9,1,1.15,1.3,1.5,1.75,2];
 function zoomBlad(el,sleutel){
-  const wrap=el.querySelector(".paper-wrap"),pap=wrap&&wrap.querySelector(".paper");if(!wrap||!pap)return;
+  const wrap=el.querySelector(".paper-wrap.hoofd")||el.querySelector(".paper-wrap"),pap=wrap&&wrap.querySelector(".paper");if(!wrap||!pap)return;
   let z;try{z=parseFloat(localStorage.getItem("zoom_"+sleutel))}catch(e){}
   const pas=heel=>{pap.style.zoom=1;const w=pap.scrollWidth,hg=pap.scrollHeight;if(!w)return 1;let f=(wrap.clientWidth-4)/w;
     if(heel&&hg){const top=wrap.getBoundingClientRect().top;const vrij=Math.max(200,window.innerHeight-Math.max(60,Math.min(top,window.innerHeight*0.4))-24);f=Math.min(f,vrij/hg)}return Math.max(0.2,Math.min(2,f))};
@@ -1544,7 +1550,7 @@ function zoomBlad(el,sleutel){
   const balk=document.createElement("div");balk.className="zoombalk";
   balk.innerHTML=`<button type="button" class="btn" data-z="-" aria-label="Uitzoomen">−</button><button type="button" class="btn zoomval" data-z="100" aria-label="Terug naar 100%"></button><button type="button" class="btn" data-z="+" aria-label="Inzoomen">+</button><button type="button" class="btn" data-z="fit">Passend</button><button type="button" class="btn" data-z="heel">Heel blad</button>`;
   wrap.before(balk);
-  const zet=v=>{z=Math.round(v*100)/100;pap.style.zoom=z;balk.querySelector(".zoomval").textContent=Math.round(z*100)+"%";try{localStorage.setItem("zoom_"+sleutel,String(z))}catch(e){}};
+  const zet=v=>{z=Math.round(v*100)/100;el.querySelectorAll(".paper").forEach(x=>x.style.zoom=z);balk.querySelector(".zoomval").textContent=Math.round(z*100)+"%";try{localStorage.setItem("zoom_"+sleutel,String(z))}catch(e){}};
   balk.querySelectorAll("[data-z]").forEach(b=>{b.disabled=false;b.onclick=()=>{const k=b.dataset.z,cur=z||1;
     if(k==="+")zet(ZOOM_STAP.find(s=>s>cur+0.001)||2);else if(k==="-")zet([...ZOOM_STAP].reverse().find(s=>s<cur-0.001)||0.2);else if(k==="100")zet(1);else if(k==="heel"){zet(pas(true));wrap.scrollIntoView({behavior:"smooth",block:"start"})}else zet(pas(false))}});
   zet(z||1);
@@ -2104,21 +2110,19 @@ function renderLampen(){
     <td class="c-num"><span class="pct"><input data-f="sterkte" inputmode="decimal" autocomplete="off" value="${esc(fmt(r.sterkte))}" aria-label="Sterkte lamp 28"><span>%</span></span></td>
     <td class="act">${nieuw?"":lampDel===key?`<span class="cf">Regel wissen? <button type="button" data-ja>Ja</button><button type="button" data-nee style="color:var(--paper-fg);font-weight:400">Nee</button></span>`:`<button type="button" data-del aria-label="Regel verwijderen">×</button>`}</td>
   </tr>`;
+  const huidig=today().slice(0,7),oudM={},nuRows=[];
+  rows.forEach(x=>{const m=!x.nieuw&&x.r.datum?x.r.datum.slice(0,7):"";if(m&&m<huidig)(oudM[m]=oudM[m]||[]).push(x);else nuRows.push(x)});
+  const kopL=`<thead><tr><th class="c-dat">Dag / datum</th><th>lamp<span class="n">12</span></th><th>lamp<span class="n">16</span></th><th>lamp<span class="n">24</span></th><th>Lamp 28 =<br>variabel<br>28 + 29</th><th>Tijd</th><th>Sterkte lamp<span class="n">28</span></th><th style="border:0"></th></tr></thead>`;
+  window._lampOpen=window._lampOpen||new Set();
+  const oudHtml=Object.keys(oudM).sort().map(m=>`<details class="lamp-maand" data-m="${m}"${window._lampOpen.has(m)?" open":""}><summary><b>${esc(maandNaam(m))}</b> <span>${oudM[m].length} regel${oudM[m].length===1?"":"s"}</span></summary>
+      <div class="paper-wrap"><div class="paper"><table class="lamp">${kopL}<tbody>${oudM[m].map(tr).join("")}</tbody></table></div></div></details>`).join("");
   el.innerHTML=`<main class="sheet solo">
     <div class="sheet-head"><div><div class="title">Lampen</div><div class="sub">${lampLoaded?`${lampRows.length} regels`:"Laden…"} ${statusHtml(lampSaving,lampDirty,lampSaved)}</div></div></div>
-    <div class="paper-wrap"><div class="paper">
-      <table class="lamp">
-        <thead><tr>
-          <th class="c-dat">Dag / datum</th>
-          <th>lamp<span class="n">12</span></th>
-          <th>lamp<span class="n">16</span></th>
-          <th>lamp<span class="n">24</span></th>
-          <th>Lamp 28 =<br>variabel<br>28 + 29</th>
-          <th>Tijd</th>
-          <th>Sterkte lamp<span class="n">28</span></th>
-          <th style="border:0"></th>
-        </tr></thead>
-        <tbody>${rows.map(tr).join("")}</tbody>
+    ${oudHtml?`<div class="lamp-oud">${oudHtml}</div>`:""}
+    <h3 class="lamp-nu-kop">${esc(maandNaam(huidig))}</h3>
+    <div class="paper-wrap hoofd"><div class="paper">
+      <table class="lamp">${kopL}
+        <tbody>${nuRows.map(tr).join("")}</tbody>
       </table>
     </div></div>
     <div class="foot"><div class="grp">${lampDirty?'<button class="btn" type="button" id="lampUndo">Wijzigingen ongedaan maken</button>':""}</div>
@@ -2150,6 +2154,7 @@ function renderLampen(){
     const nee=row.querySelector("[data-nee]");if(nee)nee.onclick=()=>{lampDel=null;renderLampen()};
     const ja=row.querySelector("[data-ja]");if(ja)ja.onclick=async()=>{try{await db.collection("instellingen").doc(k).delete();delete lampEdits[k];lampRows=lampRows.filter(r=>r.id!==k)}catch(e){lampErr="Verwijderen mislukt."}lampDel=null;renderLampen()};
   });
+  el.querySelectorAll("details.lamp-maand").forEach(d=>d.ontoggle=()=>{d.open?window._lampOpen.add(d.dataset.m):window._lampOpen.delete(d.dataset.m)});
   const u=$("#lampUndo");if(u)u.onclick=undo;
   $("#lampSave").onclick=saveLampen;
   if(keep&&keep.k){const t=el.querySelector(`tr[data-k="${CSS.escape(keep.k)}"] [data-f="${keep.f}"]`);if(t)t.focus()}
