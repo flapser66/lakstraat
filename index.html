@@ -2598,7 +2598,7 @@ async function maakStoringPdf(s,fotos,T={kop:"Storingsmelding",l1:"Oorzaak",l2:"
   // kopband
   const imgs=[];const band=await huisBand(W,86);imgs.push({name:"Band",bytes:b64bytes(band.data),pw:band.pw,ph:band.ph});
   ops.push(`q ${W} 0 0 86 0 ${H-86} cm /Band Do Q`);
-  txt("LAKSTRAAT LOGBOEK",band.tx,H-36,8.5,true,"0.81 0.88 0.96");
+  txt("LOGBOEK LAKSTRAAT",band.tx,H-36,8.5,true,"0.81 0.88 0.96");
   txt(T.kop,band.tx,H-60,20,true,"1 1 1");txt(longDate(s.datum||today()),band.tx,H-74,9,false,"0.85 0.9 1");
   y=H-86-30;
   for(const l of wrap(s.titel||"(zonder titel)",18,true,CW)){ruimte(24);txt(l,M,y,18,true);y-=24}
@@ -2630,7 +2630,7 @@ async function maakLogboekPdf(meld,opt){
   const txt=(t,x,yy,size,bold,kleur)=>ops.push(`${kleur||DONKER} rg BT /${bold?"F2":"F1"} ${size} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td ${pdfStr(t)} Tj ET`);
   const band=await huisBand(W,46);imgs.push({name:"Band",bytes:b64bytes(band.data),pw:band.pw,ph:band.ph});
   const nieuwePagina=()=>{if(ops.length)pages.push(ops);ops=[];
-    ops.push(`q ${W} 0 0 46 0 ${H-46} cm /Band Do Q`);txt("LAKSTRAAT LOGBOEK",band.tx,H-19,7.5,true,"0.81 0.88 0.96");txt(periode,band.tx,H-34,12,true,"1 1 1");y=H-46-26};
+    ops.push(`q ${W} 0 0 46 0 ${H-46} cm /Band Do Q`);txt("LOGBOEK LAKSTRAAT",band.tx,H-19,7.5,true,"0.81 0.88 0.96");txt(periode,band.tx,H-34,12,true,"1 1 1");y=H-46-26};
   const ruimte=hh=>{if(y-hh<M+16)nieuwePagina()};
   const kop1=t=>{if(opt.lijst){ruimte(90);y-=8;txt(t,M,y,15,true,BLAUW);y-=8;ops.push(`${BLAUW} rg ${M} ${y} ${CW} 1.2 re f`);y-=16;return}nieuwePagina();txt(t,M,y,20,true,BLAUW);y-=10;ops.push(`${BLAUW} rg ${M} ${y} ${CW} 1.5 re f`);y-=20};
   const kop2=t=>{ruimte(60);y-=6;txt(t,M,y,13,true);y-=18};
@@ -3559,7 +3559,7 @@ function jpegPdf(pagesIn){const enc=new TextEncoder();const parts=[];let len=0;c
 async function cvBand(g,W,h,titel){const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,"#0B3F7A");gr.addColorStop(1,"#1A6AD0");g.fillStyle=gr;g.fillRect(0,0,W,h);
   const lg=await ideaalLogo(),lh=h*0.56,lx=70;let lw=0;if(lg){lw=lh*lg.width/lg.height;g.drawImage(lg,lx,(h-lh)/2,lw,lh)}
   g.fillStyle="rgba(255,255,255,.35)";g.fillRect(lx+lw+30,h*0.2,2,h*0.6);const tx=lx+lw+60;
-  g.fillStyle="#CFE0F5";g.font="700 17px Arial";g.fillText("LAKSTRAAT LOGBOEK",tx,h/2-8);g.fillStyle="#fff";g.font="700 36px Arial";g.fillText(titel,tx,h/2+30)}
+  g.fillStyle="#CFE0F5";g.font="700 17px Arial";g.fillText("LOGBOEK LAKSTRAAT",tx,h/2-8);g.fillStyle="#fff";g.font="700 36px Arial";g.fillText(titel,tx,h/2+30)}
 function cvVoet(g,W,H,i,n){g.fillStyle="#1A6AD0";g.fillRect(70,H-70,W-140,3);g.fillStyle="#7A828F";g.font="17px Arial";g.fillText("Houtindustrie Ideaal · Logboek Lakstraat",70,H-40);
   const t=`gemaakt ${longDate(today())} · pagina ${i} van ${n}`;g.fillText(t,W-70-g.measureText(t).width,H-40)}
 async function krFormPdf(mk,ids){const W=1240,H=1754,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
@@ -3574,7 +3574,7 @@ async function krFormPdf(mk,ids){const W=1240,H=1754,c=document.createElement("c
   const cols=[["Datum",190],["Lak",120],["Klasse",110],["Geslaagd",150],["Paraaf",130],["Handtekening",W-2*M-700]];
   let ty=M+290;const hh=60,rh=74;x.fillStyle=BL;x.fillRect(M,ty,W-2*M,hh);x.fillStyle="#fff";x.font="700 21px Arial";let cx=M;
   for(const [t,w] of cols){x.fillText(t,cx+14,ty+38);cx+=w}
-  ty+=hh;const n=Math.max(rows.length,15);x.strokeStyle="#333";x.lineWidth=1.5;
+  ty+=hh;const n=Math.max(rows.length,1);x.strokeStyle="#333";x.lineWidth=1.5;
   const sigs=await Promise.all(rows.map(r=>laadImg(r.handtekening)));
   for(let i=0;i<n;i++){const y=ty+i*rh;x.strokeRect(M,y,W-2*M,rh);let px=M;for(const [,w] of cols.slice(0,-1)){px+=w;x.beginPath();x.moveTo(px,y);x.lineTo(px,y+rh);x.stroke()}
     const r=rows[i];if(!r)continue;const k=krKlasse(r);x.font="22px Arial";x.fillStyle="#111";let p=M;
@@ -3584,13 +3584,16 @@ async function krFormPdf(mk,ids){const W=1240,H=1754,c=document.createElement("c
     const s=sigs[i];if(s){const sh=rh-14,sw=Math.min(cols[5][1]-20,sh*s.width/s.height);x.drawImage(s,p+10,y+7,sw,sh)}}
   x.fillStyle="#444";x.font="18px Arial";x.fillText("Klasse 3, 4 of 5: test na 4 weken herhalen.",M,ty+n*rh+34);x.restore();
   const paginas=[[c,W,H]];
-  // fotopagina's: 2 foto's per A4
   const lijst=[];for(const r of rows)(r.fotos||[]).forEach((f,i)=>lijst.push({r,f,i:i+1}));
-  for(let p=0;p<lijst.length;p+=2){const pc=document.createElement("canvas");pc.width=W;pc.height=H;const g=pc.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);
+  const foto=async(g,it,top,bh)=>{const d=await laadFoto(it.f),im=await laadImg(d);
+    g.fillStyle="#111";g.font="700 24px Arial";g.fillText(`${shortDate(it.r.datum)}${it.r.lak?" · "+it.r.lak:""} · klasse ${krKlasse(it.r)??"–"} · ${it.r.geslaagd===true?"geslaagd":it.r.geslaagd===false?"NIET geslaagd":""} · foto ${it.i}`,M,top+24);
+    if(im){const bw=W-2*M,sc=Math.min(bw/im.width,bh/im.height),w=im.width*sc,h=im.height*sc;g.drawImage(im,M+(bw-w)/2,top+40,w,h);g.strokeStyle="#ccc";g.strokeRect(M+(bw-w)/2,top+40,w,h)}};
+  // foto's eerst op de vrije ruimte van blad 1, de rest 2 per A4
+  let y1=70+ty+n*rh+80,fi=0;const onder=H-90;
+  while(fi<lijst.length&&onder-y1>=420){const bh=Math.min(690,onder-y1-50);await foto(x,lijst[fi],y1,bh);y1+=bh+80;fi++}
+  for(let p=fi;p<lijst.length;p+=2){const pc=document.createElement("canvas");pc.width=W;pc.height=H;const g=pc.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);
     await cvBand(g,W,110,"Foto's krastesten · "+krPeriode(mk,ids));
-    for(let k=0;k<2;k++){const it=lijst[p+k];if(!it)break;const d=await laadFoto(it.f),im=await laadImg(d);const top=140+k*780;
-      g.fillStyle="#111";g.font="700 24px Arial";g.fillText(`${shortDate(it.r.datum)}${it.r.lak?" · "+it.r.lak:""} · klasse ${krKlasse(it.r)??"–"} · ${it.r.geslaagd===true?"geslaagd":it.r.geslaagd===false?"NIET geslaagd":""} · foto ${it.i}`,M,top+24);
-      if(im){const bw=W-2*M,bh=690,sc=Math.min(bw/im.width,bh/im.height),w=im.width*sc,h=im.height*sc;g.drawImage(im,M+(bw-w)/2,top+40,w,h);g.strokeStyle="#ccc";g.strokeRect(M+(bw-w)/2,top+40,w,h)}}
+    for(let k=0;k<2;k++){const it=lijst[p+k];if(!it)break;await foto(g,it,140+k*780,690)}
     paginas.push([pc,W,H])}
   return jpegPdf(paginas.map(([cv,w,h],i)=>{cvVoet(cv.getContext("2d"),w,h,i+1,paginas.length);return [cv.toDataURL("image/jpeg",i?0.82:0.88).split(",")[1],w,h]}))}
 async function krMaandMail(mk,knop,bevestigd,ids){const aan=krMail();if(!aan){knop.textContent="Stel eerst een e-mailadres in (tab Krastest)";return}
