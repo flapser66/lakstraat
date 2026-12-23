@@ -916,6 +916,8 @@ main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{posi
   #storView main.sheet:has(#stFormHolder:not(:empty))>#stFormHolder{grid-column:2;grid-row:5;position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto}
 }
 .sch-tag{background:#e3f2ec!important;color:#1f7a4d!important}
+.graf-wrap{position:relative}.g-hit{fill:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.g-tip{position:absolute;z-index:5;pointer-events:none;background:var(--fg);color:var(--panel);font-size:12.5px;font-weight:600;line-height:1.25;padding:5px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.25);animation:popIn .15s ease-out both}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -1599,7 +1601,7 @@ function verbruikHtml(gw){const wk=d=>{const x=new Date(d+"T12:00:00");const dag
   const tot={};weken.forEach(w=>tot[w]=0);let schuur=0;
   matRows.filter(r=>matSoort(r.soort)==="normaal").forEach(r=>{const w=wk(r.datum||"");if(w in tot){tot[w]+=["primer","grondlak","deklak"].reduce((a,k)=>a+matTot(r,k),0);if(w===nu)schuur+=MATS.filter(m=>/^p\d/.test(m.k)).reduce((a,m)=>a+matTot(r,m.k),0)}});
   const wnr=d=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+3);const j=new Date(x.getFullYear(),0,4);return 1+Math.round(((x-j)/864e5-3+((j.getDay()+6)%7))/7)};
-  const pts=weken.map(w=>({x:"wk "+wnr(w),y:Math.round(tot[w]*10)/10})),gem=pts.filter(p=>p.y>0);
+  const pts=weken.map(w=>{const e=new Date(w+"T12:00:00");e.setDate(e.getDate()+6);const y=Math.round(tot[w]*10)/10;return {x:"wk "+wnr(w),tip:`Week ${wnr(w)} (${shortDate(w)} – ${shortDate(e.toISOString().slice(0,10))}): ${fmt(y)} blikken`,y}}),gem=pts.filter(p=>p.y>0);
   if(!gem.length)return "";
   const g=gem.reduce((a,p)=>a+p.y,0)/gem.length;
   return `<section class="tegel t-breed"><h3>Lakverbruik per week <span class="tegel-sub">primer, grondlak en deklak in blikken</span></h3>
@@ -1611,9 +1613,17 @@ function lijnGrafiek(punten,opt={}){ // punten: [{x:label,y:getal,kleur}]
   const X=i=>P+(punten.length===1?(W-2*P)/2:i*(W-2*P)/(punten.length-1)),Y=v=>H-P+4-((v-mn)/sp)*(H-2*P);
   const d=punten.map((p,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join("");
   const raster=[mn,mn+sp/2,mx].map(v=>`<line x1="${P}" x2="${W-6}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="g-raster"/><text x="${P-4}" y="${(Y(v)+4).toFixed(1)}" class="g-as" text-anchor="end">${fmt(Math.round(v*100)/100)}</text>`).join("");
-  const stip=punten.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4.5" class="g-stip" style="fill:${p.kleur||"var(--accent)"};animation-delay:${i*40}ms"><title>${esc(p.x)}: ${fmt(p.y)}</title></circle>`).join("");
+  const stip=punten.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4.5" class="g-stip" style="fill:${p.kleur||"var(--accent)"};animation-delay:${i*40}ms"/>`).join("")
+    +punten.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="16" class="g-hit" data-gi="${i}" data-tip="${esc(p.tip||(p.x+": "+fmt(p.y)))}"/>`).join("");
   const lbl=[0,punten.length-1].filter((v,i,a)=>a.indexOf(v)===i).map(i=>`<text x="${X(i).toFixed(1)}" y="${H-4}" class="g-as" text-anchor="${i?"end":"start"}">${esc(punten[i].x)}</text>`).join("");
-  return `<svg class="graf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(opt.label||"grafiek")}">${raster}<path d="${d}" class="g-lijn" pathLength="1"/>${stip}${lbl}</svg>`}
+  return `<div class="graf-wrap"><svg class="graf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(opt.label||"grafiek")}">${raster}<path d="${d}" class="g-lijn" pathLength="1"/>${stip}${lbl}</svg></div>`}
+(function(){const weg=()=>document.querySelectorAll(".g-tip").forEach(t=>t.remove()),
+  toon=c=>{weg();const w=c.closest(".graf-wrap");if(!w)return;const r=c.getBoundingClientRect(),wr=w.getBoundingClientRect(),t=document.createElement("div");t.className="g-tip";t.textContent=c.dataset.tip;w.appendChild(t);
+    const x=r.left+r.width/2-wr.left,y=r.top+r.height/2-wr.top;const tw=t.offsetWidth;t.style.left=Math.min(Math.max(4,x-tw/2),wr.width-tw-4)+"px";t.style.top=(y-t.offsetHeight-12<0?y+14:y-t.offsetHeight-12)+"px"};
+  document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest(".g-hit");if(c){toon(c);e.stopPropagation()}else weg()},true);
+  document.addEventListener("mouseover",e=>{const c=e.target.closest&&e.target.closest(".g-hit");if(c&&matchMedia("(hover:hover)").matches)toon(c)});
+  document.addEventListener("mouseout",e=>{if(e.target.classList&&e.target.classList.contains("g-hit")&&matchMedia("(hover:hover)").matches)weg()});
+  addEventListener("scroll",weg,{passive:true})})();
 // ===================== PLANNING (op het overzicht) =====================
 let planning=[],planEdit=null,planToonOud=false;
 const planLeeg=()=>({datum:volgendeWerkdag(),lak:null,tekst:"",aantal:"",opmerking:""});
@@ -1711,7 +1721,7 @@ function renderStart(){
   grafLak=grafLak||(vandaag.length&&vandaag[vandaag.length-1].lak)||"wit";
   const wl=walsVoor(grafLak);if(!grafWals||!wl.some(w=>w.id===grafWals))grafWals=wl[0]&&wl[0].id;
   const reeks=dagen.filter(d=>d.lak===grafLak).sort((a,b)=>(a.datum||"").localeCompare(b.datum||"")||dagTijd(a)-dagTijd(b))
-    .map(d=>{const x=(d.walsen||[]).find(w=>w.id===grafWals);const v=x?(grafVeld==="stand"?(x.stand??null):(x.hoogte??null)):null;return v==null?null:{x:shortDate(d.datum),y:v,kleur:d.tevredenheid>=4?"#22a447":d.tevredenheid!=null&&d.tevredenheid<=2?"#d64545":"var(--accent)"}}).filter(Boolean).slice(-30);
+    .map(d=>{const x=(d.walsen||[]).find(w=>w.id===grafWals);const v=x?(grafVeld==="stand"?(x.stand??null):(x.hoogte??null)):null;return v==null?null:{x:shortDate(d.datum),tip:`${longDate(d.datum)} · ${grafVeld==="stand"?"stand":"hoogte"} ${fmt(v)}${d.tevredenheid!=null?" · tevredenheid "+d.tevredenheid:""}`,y:v,kleur:d.tevredenheid>=4?"#22a447":d.tevredenheid!=null&&d.tevredenheid<=2?"#d64545":"var(--accent)"}}).filter(Boolean).slice(-30);
   const trend=reeks.length>1?Math.round((reeks[reeks.length-1].y-reeks[0].y)*100)/100:null;
   const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[k]||""}</svg>`;
   const telOud=vrdRows.filter(r=>r.telDatum&&(new Date(t)-new Date(r.telDatum))/864e5>28),krV=krasRows.filter(r=>r.datum===t),nBest=vrdRows.filter(r=>vrdLaag(r)&&!vrdBesteld(r)).length,lv=vandaag[vandaag.length-1];
@@ -1745,7 +1755,7 @@ function renderStart(){
       <button type="button" class="linkbtn" data-ga="materialen">Naar materialen ›</button>
     </section>
     <section class="tegel t-breed"><h3>Tevredenheid <span class="tegel-sub">laatste ${beo.length} beoordeelde lakdagen${gem!=null?` · gemiddeld ${fmt(Math.round(gem*10)/10)}`:""}</span></h3>
-      ${lijnGrafiek(beo.map(d=>({x:shortDate(d.datum),y:d.tevredenheid,kleur:d.lak==="zwart"?"#151515":"#9aa6b8"})),{min:1,max:5,h:150,w:gw,label:"Tevredenheid"})}
+      ${lijnGrafiek(beo.map(d=>({x:shortDate(d.datum),tip:`${longDate(d.datum)} · ${d.lak==="zwart"?"zwart":"wit"} · ${d.tevredenheid} van 5`,y:d.tevredenheid,kleur:d.lak==="zwart"?"#151515":"#9aa6b8"})),{min:1,max:5,h:150,w:gw,label:"Tevredenheid"})}
       <div class="leg"><span><i style="background:#9aa6b8"></i>wit</span><span><i style="background:#151515"></i>zwart</span></div>
     </section>
     ${verbruikHtml(gw)}
