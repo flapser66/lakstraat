@@ -942,6 +942,8 @@ main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{posi
 .lamp-maand>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(45deg);margin:-4px 2px 0 0;transition:transform .2s}
 .lamp-maand[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.lamp-maand[open]>summary{border-radius:12px 12px 0 0}
 .lamp-nu-kop,.lamp-maand>summary b{text-transform:capitalize}.lamp-nu-kop{margin:8px 0 6px;font-size:16px}
+.vs-item .st-kop{position:relative;padding-right:40px}.vs-item .st-kop::after{content:"";position:absolute;right:16px;top:50%;width:9px;height:9px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+.vs-item.open .st-kop::after{transform:translateY(-20%) rotate(-135deg)}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -3052,7 +3054,6 @@ function vsItemHtml(v,open){const n=(v.fotos||[]).length,kort=(v.tekst||"").repl
     <button type="button" class="st-kop" data-vopen="${esc(v.id)}" aria-expanded="${open}">
       <span class="st-t">${lakBadge(v.lak)} ${esc(v.titel||"Verslag "+shortDate(v.datum||""))}</span>
       <span class="st-meta">${esc(v.datum?longDate(v.datum):"")}${n?` · 📷 ${n}`:""}</span>
-      ${!open&&kort?`<span class="vs-kort">${esc(kort)}${(v.tekst||"").length>140?"…":""}</span>`:""}
     </button>
     ${open?`<div class="st-body">
       <div class="vs-tekst">${esc(v.tekst||"").replace(/\n/g,"<br>")||"<span class='hint'>Geen tekst</span>"}</div>
