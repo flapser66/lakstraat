@@ -2779,17 +2779,17 @@ async function msLogin(pendingId){
   const ch=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ver)));
   lsS("ms_ver",ver);lsS("ms_state",state);if(pendingId)lsS("ms_pending",pendingId);
   location.href=MS.base+"/authorize?"+new URLSearchParams({client_id:MS.client,response_type:"code",redirect_uri:MS.redirect,scope:MS.scope,
-    state,code_challenge:ch,code_challenge_method:"S256",response_mode:"query",prompt:"select_account"});
+    state,code_challenge:ch,code_challenge_method:"S256",response_mode:"query",...(lsG("ms_ok")?{}:{prompt:"select_account"})});
 }
 async function msTokenPost(params){
   const r=await fetch(MS.base+"/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
     body:new URLSearchParams({client_id:MS.client,scope:MS.scope,...params})});
   const j=await r.json();if(!r.ok||!j.access_token)throw new Error(j.error_description||j.error||"token");
-  lsS("ms_tok",JSON.stringify({a:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000,r:j.refresh_token||(msTok()||{}).r||null}));
+  lsS("ms_ok","1");lsS("ms_tok",JSON.stringify({a:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000,r:j.refresh_token||(msTok()||{}).r||null}));
 }
 async function msToken(){const t=msTok();if(!t)return null;
   if(t.a&&t.exp-120000>Date.now())return t.a;
-  if(t.r){try{await msTokenPost({grant_type:"refresh_token",refresh_token:t.r});return msTok().a}catch(e){lsS("ms_tok",null)}}
+  if(t.r){try{await msTokenPost({grant_type:"refresh_token",refresh_token:t.r});return msTok().a}catch(e){if(e instanceof TypeError||!navigator.onLine)throw e;lsS("ms_tok",null)}}
   return null}
 let msFout="",msTerug=/[?&](code|error)=/.test(location.search);
 const msKlaar=(async()=>{ // terugkomst van de Microsoft-aanmelding
