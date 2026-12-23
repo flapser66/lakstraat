@@ -951,6 +951,9 @@ main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{posi
 .start-laden{display:flex;flex-direction:column;gap:12px;padding-top:6px}.start-laden .sl-kop{height:22px;width:160px;border-radius:8px}.start-laden .sl-rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}.start-laden .sl-rij i{display:block;height:64px;border-radius:14px}.start-laden .sl-blok{height:120px;border-radius:16px}
 .start-laden .sl-kop,.start-laden .sl-rij i,.start-laden .sl-blok{background:linear-gradient(90deg,var(--sunk) 0%,color-mix(in srgb,var(--sunk) 60%,var(--panel)) 50%,var(--sunk) 100%);background-size:200% 100%;animation:slLaad 1.2s linear infinite}
 @keyframes slLaad{from{background-position:100% 0}to{background-position:-100% 0}}
+#laadV{position:fixed;inset:0;z-index:600;display:grid;place-items:center;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:radial-gradient(ellipse 62% 56% at 50% 48%,#fffaeb 0%,rgba(228,235,247,.98) 40%,rgba(40,55,85,.97) 74%,#0a1220 100%)}
+#laadV img{max-width:min(80vw,380px);max-height:78vh;width:auto;height:auto;filter:drop-shadow(0 18px 40px rgba(0,0,0,.35));animation:updHup 1.8s ease-in-out infinite}
+#laadV.weg{opacity:0;transition:opacity .4s;pointer-events:none}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -1004,6 +1007,7 @@ html.groot{zoom:1.18}html.groot .stepper button{min-width:56px}
 </style>
 </head>
 <body>
+<div id="laadV" role="status" aria-label="Aan het laden"><img src="laden.webp" alt="Aan het laden…" width="300" height="400"></div>
 <div class="wrap">
   <header class="top">
     <img class="brand-logo" src="logo-ideaal.png" alt="Houtindustrie Ideaal" width="237" height="107">
@@ -1745,8 +1749,10 @@ const dashOpen=()=>{try{return localStorage.getItem("dashMeer")==="1"}catch(e){r
 let _rsT=0,_rsTimer=null;
 function renderStart(){const nu=Date.now();if(nu-_rsT<200){clearTimeout(_rsTimer);_rsTimer=setTimeout(()=>{_rsT=Date.now();renderStartNu()},200);return}_rsT=nu;renderStartNu()}
 const _t0=Date.now();
+function laadKlaar(){const v=document.getElementById("laadV");if(!v||v.classList.contains("weg"))return;v.classList.add("weg");setTimeout(()=>v.remove(),450)}
+{const t0=Date.now(),iv=setInterval(()=>{let k=false;try{k=startKlaar()}catch(e){}if(k||Date.now()-t0>5000||!document.getElementById("laadV")){clearInterval(iv);laadKlaar()}},200)}
 function startKlaar(){return (typeof dagenLoaded==="undefined"||dagenLoaded)&&stLoaded&&paLoaded&&vrdLoaded}
-function renderStartNu(){if(!startKlaar()&&Date.now()-_t0<2500){const el=$("#startView");if(el&&!el.querySelector(".start-laden"))el.innerHTML=`<div class="start-laden" aria-busy="true"><div class="sl-kop"></div><div class="sl-rij"><i></i><i></i><i></i><i></i></div><div class="sl-blok"></div></div>`;clearTimeout(_rsTimer);_rsTimer=setTimeout(()=>renderStart(),300);return}
+function renderStartNu(){if(startKlaar()||Date.now()-_t0>=2500)laadKlaar();if(!startKlaar()&&Date.now()-_t0<2500){const el=$("#startView");if(el&&!el.querySelector(".start-laden"))el.innerHTML=`<div class="start-laden" aria-busy="true"><div class="sl-kop"></div><div class="sl-rij"><i></i><i></i><i></i><i></i></div><div class="sl-blok"></div></div>`;clearTimeout(_rsTimer);_rsTimer=setTimeout(()=>renderStart(),300);return}
   if(window._startEerst!==1){window._startEerst=1;const el=$("#startView");if(el){el.classList.add("anim-in");setTimeout(()=>el.classList.remove("anim-in"),900)}}
   const el=$("#startView");if(!el)return;const t=today(),mk=t.slice(0,7),gw=Math.max(300,Math.min(1080,(el.clientWidth||document.body.clientWidth)-40));
   const vandaag=dagen.filter(d=>d.datum===t).sort((a,b)=>dagTijd(a)-dagTijd(b));
@@ -4308,7 +4314,7 @@ function slotHerinnering(){
 let unsubs=[];
 function stopListeners(){unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[]}
 const groetAan=()=>{try{return localStorage.getItem("groet")!=="0"}catch(e){return true}};
-function toonGroet(koud){if(!groetAan()||document.getElementById("groetV"))return;let st={};try{st=JSON.parse(localStorage.getItem("groetSt")||"{}")}catch(e){}
+function toonGroet(koud,n=0){if(!groetAan()||document.getElementById("groetV"))return;if(document.getElementById("laadV")&&n<40)return setTimeout(()=>toonGroet(koud,n+1),200);let st={};try{st=JSON.parse(localStorage.getItem("groetSt")||"{}")}catch(e){}
   const nu=Date.now(),dag=today(),u=new Date().getHours(),deel=u<12?"morgen":u<18?"middag":"avond",weg=nu-(+st.gezien||0);
   if(st.dag!==dag)st={dag,delen:[]};let wat=null;
   if(!st.delen.includes(deel)){wat=deel;st.delen.push(deel)}else if(weg>=10*60e3)wat="terug";
@@ -4320,9 +4326,9 @@ window._groet=toonGroet;
 document.addEventListener("visibilitychange",()=>{if(document.hidden){try{const st=JSON.parse(localStorage.getItem("groetSt")||"{}");st.gezien=Date.now();localStorage.setItem("groetSt",JSON.stringify(st))}catch(e){}}else if(window.firebase&&firebase.auth&&firebase.auth().currentUser)toonGroet(false)});
 async function start(user){
   stopListeners();
-  if(!user){authView=authView==="register"||authView==="reset"?authView:"login";$("#who").hidden=true;return renderAuth()}
+  if(!user){laadKlaar();authView=authView==="register"||authView==="reset"?authView:"login";$("#who").hidden=true;return renderAuth()}
   $("#whoEmail").textContent=user.email;
-  if(!user.emailVerified){authView="verify";return renderAuth()}
+  if(!user.emailVerified){laadKlaar();authView="verify";return renderAuth()}
   setTimeout(()=>toonGroet(true),250);
   const email=(user.email||"").toLowerCase();
   const isAdmin=[].concat(window.LAKSTRAAT_BEHEERDER||[]).map(x=>String(x).toLowerCase()).includes(email);
