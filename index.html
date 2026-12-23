@@ -899,7 +899,7 @@ body,input,button,select,textarea{font-variant-numeric:tabular-nums}
 @media (max-width:640px){.todo-rij{grid-template-columns:1fr 1fr!important;gap:8px}.todo-t{flex-direction:column;align-items:flex-start;gap:6px;padding:10px!important;min-height:0;border-left-width:5px}.todo-t svg{width:22px;height:22px}.todo-t b{font-size:15px;line-height:1.2}.todo-t small{font-size:12.5px;line-height:1.25}}
 main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{position:sticky;top:0;z-index:15;background:var(--panel);border-radius:16px 16px 0 0}
 .vrd-lijst.tegels .vrd-n>span:not(.vrd-mini){display:none}
-.vrd-lijst.tegels .vrd-c{font-size:0;display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}.vrd-lijst.tegels .vrd-c>*:not(.vrd-st){display:none}.vrd-lijst.tegels .vrd-c .vrd-st{font-size:13px}.vrd-lijst.tegels .vrd-c .vrd-st[class="vrd-st "]{display:none}
+.vrd-lijst.tegels .vrd-c{font-size:0;display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}.vrd-lijst.tegels .vrd-c>*:not(.vrd-st){display:none}.vrd-lijst.tegels .vrd-c .vrd-st{font-size:13px}.vrd-st:empty{display:none}
 @media (min-width:700px){div.sheet>.sheet-head{position:sticky;top:0;z-index:15;background:var(--panel);border-radius:16px 16px 0 0}}
 .vrd-lijst.tegels li .vrd-mini.vrd-geenfoto{height:64px!important;--cc:var(--accent);background:color-mix(in srgb,var(--cc) 12%,transparent)!important;border-color:color-mix(in srgb,var(--cc) 30%,transparent)!important}
 .vrd-lijst.tegels .vrd-geenfoto svg{width:30px;height:30px;stroke:var(--cc)}
@@ -942,8 +942,11 @@ main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{posi
 .lamp-maand>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(45deg);margin:-4px 2px 0 0;transition:transform .2s}
 .lamp-maand[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.lamp-maand[open]>summary{border-radius:12px 12px 0 0}
 .lamp-nu-kop,.lamp-maand>summary b{text-transform:capitalize}.lamp-nu-kop{margin:8px 0 6px;font-size:16px}
-.vs-item .st-kop{position:relative;padding-right:40px}.vs-item .st-kop::after{content:"";position:absolute;right:16px;top:50%;width:9px;height:9px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
-.vs-item.open .st-kop::after{transform:translateY(-20%) rotate(-135deg)}
+.st-item>.st-kop{position:relative;padding-right:40px}.st-item>.st-kop::after{content:"";position:absolute;right:16px;top:50%;width:9px;height:9px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+.st-item.open>.st-kop::after{transform:translateY(-20%) rotate(-135deg)}
+.lijst-maand{margin-top:8px}.lijst-maand .lm-in{display:flex;flex-direction:column;gap:8px;padding:8px 0 0}
+@media (max-width:520px){.statusf{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;margin-right:0!important}.statusf button{min-width:0}}
+.mat-soortf{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.mat-soortf button{white-space:normal;min-width:0}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -2916,6 +2919,12 @@ function hl(text){ // escapen en zoekwoorden markeren
   let out="",open=false;for(let i=0;i<t.length;i++){if(on[i]&&!open){out+="<mark>";open=true}if(!on[i]&&open){out+="</mark>";open=false}out+=t[i]==="\n"?"<br>":esc(t[i])}
   return out+(open?"</mark>":"");
 }
+window._maandOpen=window._maandOpen||{};
+function perMaand(lijst,sleutel,html,boven){const nu=today().slice(0,7),top=[],oud={};
+  lijst.forEach(x=>{const m=(x.datum||"").slice(0,7);if((boven&&boven(x))||!m||m>=nu)top.push(x);else (oud[m]=oud[m]||[]).push(x)});
+  const open=window._maandOpen[sleutel]=window._maandOpen[sleutel]||new Set();
+  return top.map(html).join("")+Object.keys(oud).sort().reverse().map(m=>`<details class="lamp-maand lijst-maand" data-mk="${m}" data-ms="${sleutel}"${open.has(m)?" open":""}><summary><b>${esc(maandNaam(m))}</b> <span>${oud[m].length}</span></summary><div class="lm-in">${oud[m].map(html).join("")}</div></details>`).join("")}
+function perMaandKoppel(box){box.querySelectorAll("details.lijst-maand").forEach(d=>d.ontoggle=()=>{const st=window._maandOpen[d.dataset.ms];if(st)d.open?st.add(d.dataset.mk):st.delete(d.dataset.mk)})}
 function stItemHtml(s,open){
   const tags=String(s.trefwoorden||"").split(",").map(x=>x.trim()).filter(Boolean);
   return `<article class="st-item${open?" open":""}">
@@ -2940,7 +2949,7 @@ function renderStLijst(){
   if(!stLoaded){box.innerHTML="";return}
   if(!storingen.length){box.innerHTML=MANNETJE+'<p class="st-leeg">Nog geen storingen vastgelegd. Klik op <b>+ Nieuwe storing</b> om de eerste toe te voegen.</p>';}
   else if(!lijst.length){box.innerHTML=MANNETJE+(String(stQ).trim()?`<p class="st-leeg">Niets gevonden voor "${esc(stQ)}"${stStatus!=="alle"?` met status ${STATUSSEN.find(x=>x[0]===stStatus)[1].toLowerCase()}`:""}. Probeer een ander of korter woord.</p>`:`<p class="st-leeg">Geen storingen met status <b>${STATUSSEN.find(x=>x[0]===stStatus)?.[1]||""}</b>. Kies hierboven een andere status.</p>`)}
-  else box.innerHTML=lijst.map(s=>stItemHtml(s,q>0||stOpen===s.id)).join("");
+  else box.innerHTML=q?lijst.map(s=>stItemHtml(s,true)).join(""):perMaand(lijst,"st",s=>stItemHtml(s,stOpen===s.id),s=>statusVan(s)!=="opgelost");perMaandKoppel(box);
   box.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{if(zoekWoorden().length)return;stOpen=stOpen===b.dataset.open?null:b.dataset.open;renderStLijst()});
   box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{if(stDirty&&!stGuard(()=>b.click()))return;const s=storingen.find(x=>x.id===b.dataset.edit);stEdit={...ST_LEEG(),...s,fotos:[],fotosLaden:!!(s.fotos&&s.fotos.length)};stDirty=false;stErr="";stDel=false;renderStoringen();$("#st-titel")?.focus();
     if(s.fotos&&s.fotos.length)laadFotos(s.fotos).then(f=>{if(stEdit&&stEdit.id===s.id){stEdit.fotos=f;stEdit.fotosLaden=false;renderStForm()}})});
@@ -3067,7 +3076,7 @@ function renderVsLijst(){const box=$("#vsLijst");if(!box)return;const lijst=vsFi
   if(!vsLoaded){box.innerHTML="";return}
   if(!verslagen.length)box.innerHTML=MANNETJE+'<p class="st-leeg">Nog geen dagverslagen. Klik op <b>+ Nieuw verslag</b> om het verslag van vandaag te schrijven.</p>';
   else if(!lijst.length)box.innerHTML=MANNETJE+`<p class="st-leeg">Niets gevonden voor "${esc(vsQ)}".</p>`;
-  else box.innerHTML=lijst.map(v=>vsItemHtml(v,vsOpen===v.id)).join("");
+  else box.innerHTML=vsQ.trim()?lijst.map(v=>vsItemHtml(v,vsOpen===v.id)).join(""):perMaand(lijst,"vs",v=>vsItemHtml(v,vsOpen===v.id));perMaandKoppel(box);
   box.querySelectorAll("[data-vopen]").forEach(b=>b.onclick=()=>{vsOpen=vsOpen===b.dataset.vopen?null:b.dataset.vopen;renderVsLijst()});
   box.querySelectorAll("[data-vedit]").forEach(b=>b.onclick=()=>{const go=()=>{const v=verslagen.find(x=>x.id===b.dataset.vedit);if(!v)return;
     vsEdit={...VS_LEEG(),...v,fotoIds:(v.fotos||[]).slice(),fotos:null};vsDirty=false;vsErr="";vsDel=false;renderVerslag();$("#vs-tekst")?.focus()};if(vsGuard(go))go()});
@@ -3247,7 +3256,7 @@ function renderPaLijst(){
   if(!paLoaded){box.innerHTML="";return}
   if(!punten.length){box.innerHTML=MANNETJE+'<p class="st-leeg">Nog geen punten van aandacht vastgelegd. Klik op <b>+ Nieuw punt</b> om het eerste toe te voegen.</p>';}
   else if(!lijst.length){box.innerHTML=MANNETJE+(String(paQ).trim()?`<p class="st-leeg">Niets gevonden voor "${esc(paQ)}"${paStatus!=="alle"?` met status ${STATUSSEN.find(x=>x[0]===paStatus)[1].toLowerCase()}`:""}. Probeer een ander of korter woord.</p>`:`<p class="st-leeg">Geen punten van aandacht met status <b>${STATUSSEN.find(x=>x[0]===paStatus)?.[1]||""}</b>. Kies hierboven een andere status.</p>`)}
-  else box.innerHTML=lijst.map(s=>paItemHtml(s,q>0||paOpen===s.id)).join("");
+  else box.innerHTML=q?lijst.map(s=>paItemHtml(s,true)).join(""):perMaand(lijst,"pa",s=>paItemHtml(s,paOpen===s.id),s=>statusVan(s)!=="opgelost");perMaandKoppel(box);
   box.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{if(paZoekWoorden().length)return;paOpen=paOpen===b.dataset.open?null:b.dataset.open;renderPaLijst()});
   box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{if(paDirty&&!paGuard(()=>b.click()))return;const s=punten.find(x=>x.id===b.dataset.edit);paEdit={...PA_LEEG(),...s,fotos:[],fotosLaden:!!(s.fotos&&s.fotos.length)};paDirty=false;paErr="";paDel=false;renderPunten();$("#pa-titel")?.focus();
     if(s.fotos&&s.fotos.length)laadFotos(s.fotos).then(f=>{if(paEdit&&paEdit.id===s.id){paEdit.fotos=f;paEdit.fotosLaden=false;renderPaForm()}})});
@@ -3795,7 +3804,7 @@ function renderVoorraad(){const el=$("#vrdView");const rows=vrdSorted(),nUit=row
         const nog=(w!=null?`Je hebt nog voor <b>${f1(w)} weken</b>`:`Bestel onder <b>${vrdTxt(it,bp)}</b>`)+vrdBalk(it,bp,w,laag);
         const op=laag?(vrdBesteld(it)?`<span class="vrd-bes">Besteld op ${esc(shortDate(it.besteldOp))}</span>`:`<span class="vrd-leeg">Bestel nu</span>`):bd?`<span>Bestel op <b>${esc(shortDate(bd))}</b></span>`:"";
         return nog+op})()}</span>
-      <span class="vrd-st ${vrdOphalen(it)?(vrdAangevr(it)?"bes":"nee"):vrdBesteld(it)?"bes":laag?"nee":vrdNietGeteld(it)?"ng":vrdBestelpunt(it)>0?"ja":""}"${vrdBesteld(it)?` role="button" tabindex="0" data-vbin="${esc(it.id)}" title="Levering binnen melden"`:laag?` role="button" tabindex="0" data-vbes="${esc(it.id)}" title="Mail bestelling van dit product"`:""}>${vrdOphalen(it)?(vrdAangevr(it)?"Ophalen aangevraagd":"Ophalen"):vrdBesteld(it)?"Besteld · binnen?":laag?"Bestellen":vrdNietGeteld(it)?"Nog niet geteld":vrdBestelpunt(it)>0?"Op voorraad":"–"}</span></button></li>`}).join("")}
+      <span class="vrd-st ${vrdOphalen(it)?(vrdAangevr(it)?"bes":"nee"):vrdBesteld(it)?"bes":laag?"nee":vrdNietGeteld(it)?"ng":vrdBestelpunt(it)>0?"ja":""}"${vrdBesteld(it)?` role="button" tabindex="0" data-vbin="${esc(it.id)}" title="Levering binnen melden"`:laag?` role="button" tabindex="0" data-vbes="${esc(it.id)}" title="Mail bestelling van dit product"`:""}>${vrdOphalen(it)?(vrdAangevr(it)?"Ophalen aangevraagd":"Ophalen"):vrdBesteld(it)?"Besteld · binnen?":laag?"Bestellen":vrdNietGeteld(it)?"Nog niet geteld":vrdBestelpunt(it)>0?"Op voorraad":""}</span></button></li>`}).join("")}
     ${vrdLoaded&&!rows.length?`<li class="empty">Nog geen producten.</li>`:""}</ul>${nUit&&!window._vrdTellen?`<button type="button" class="linkbtn vrd-toonuit" id="vrdToonUit">${window._vrdUit?"Verberg":"Toon"} producten die niet in gebruik zijn (${nUit})</button>`:""}
 ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:""}</div>
   ${vrdBestelHtml()}${vrdAfvalHtml()}
@@ -4035,7 +4044,7 @@ function herinneringen(){const h=[];
   if(krLoaded){const week=new Date(Date.now()-7*864e5).toISOString().slice(0,10);if(!krasRows.some(r=>(r.datum||"")>=week))h.push(["krastest","Al een week geen krastest gedaan"])}
   if(vrdLoaded){const af=vrdRows.filter(r=>vrdOphalen(r)&&!vrdAangevr(r));if(af.length)h.push(["voorraad","Chemisch afval ophalen: "+vrdPallets()+" pallets in de brandkast"])}
   if(vrdLoaded){const maand=new Date(Date.now()-30*864e5).toISOString().slice(0,10);const oud=vrdRows.filter(r=>!r.uit&&(r.telDatum||"")<maand);if(oud.length)h.push(["voorraad",`Voorraad van ${oud.length} product${oud.length===1?"":"en"} al een maand niet nageteld`])}
-  if(krIsAdmin){let b="";try{b=localStorage.getItem("backupDatum")||""}catch(e){}if(!b||(Date.now()-new Date(b).getTime())>30*864e5)h.push(["backup",b?"Laatste back-up is meer dan een maand oud":"Nog geen back-up gemaakt"])}
+  if(krIsAdmin){let b="";try{b=localStorage.getItem("backupDatum")||""}catch(e){}if(!b||(Date.now()-new Date(b).getTime())>30*864e5)h.push(["backup",b?"Maak weer een back-up-bestand voor op je pc (1× per maand)":"Maak 1× per maand een back-up-bestand voor op je pc"])}
   return h}
 const BK_DAGEN=30;
 async function autoBackup(){if(window._bkGedaan||!navigator.onLine||!window._instServer||!dagenLoaded||!window._instDocs)return;window._bkGedaan=1;
