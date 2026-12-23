@@ -918,6 +918,11 @@ main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{posi
 .sch-tag{background:#e3f2ec!important;color:#1f7a4d!important}
 .graf-wrap{position:relative}.g-hit{fill:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .g-tip{position:absolute;z-index:5;pointer-events:none;background:var(--fg);color:var(--panel);font-size:12.5px;font-weight:600;line-height:1.25;padding:5px 9px;border-radius:8px;white-space:pre;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.25);animation:popIn .15s ease-out both}
+#conflictBar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:90;width:min(94vw,720px);background:#fff4e0;color:#5a3500;border:1px solid #e8a33c;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
+#conflictBar[hidden]{display:none}#conflictBar>span:first-child{flex:1 1 260px}.cb-k{display:flex;gap:6px}
+.bv-lijst{margin:6px 0 12px;padding-left:18px;line-height:1.45}
+.vrd-log ul{list-style:none;margin:0;padding:0}.vrd-log li{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}.vl-t{font-size:12.5px;opacity:.65;min-width:140px}.vl-w{flex:1;min-width:0}
+.modal-wijd{max-width:680px}.hv-kop{margin:14px 0 4px;font-size:15px}.hv-kop span{opacity:.55;font-weight:500}.hv-ul{list-style:none;margin:0;padding:0}.hv-ul li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.hv-ul li>span{display:flex;flex-direction:column;min-width:0;flex:1}.hv-ul .btn{flex:none}.hv-sel{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg)}.hv-ul small{opacity:.7}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -3722,6 +3727,24 @@ function vrdTelHtml(rows){const cat=window._vrdCat||"Alles",its=rows.filter(it=>
   return `<div class="vrd-tellen"><h3>Tellen · ${esc(cat)}</h3><p class="hint" style="font-family:var(--f-body);margin:0 0 8px">Vul in wat er nu staat. Lege vakken blijven zoals ze zijn.</p><ul>${its.map(it=>{const n=vrdN(it),e=n.schuur?"stuks":it.cm?"cm":vrdEenh(it,2);
     return `<li><span class="vt-n"><b>${esc(it.naam)}</b><span>${it.artnr?"art. "+esc(it.artnr)+" · ":""}nu ${vrdTxt(it,vrdStand(it))}</span></span><label class="inp vt-i"><input type="number" inputmode="decimal" min="0" step="${n.schuur||it.cm?1:0.5}" data-vtel="${esc(it.id)}" aria-label="Geteld ${esc(it.naam)}"><span class="unit">${esc(e)}</span></label></li>`}).join("")}</ul>
     <div class="vrd-knoppen" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn primary" id="vrdTelOk">Telling opslaan</button><button type="button" class="btn" id="vrdTelNee">Annuleren</button></div></div>`}
+const APP_ID=(()=>{try{let a=localStorage.getItem("appId");if(!a){a=Math.random().toString(36).slice(2,10);localStorage.setItem("appId",a)}return a}catch(e){return "x"+Math.random().toString(36).slice(2,8)}})();
+function conflictCheck(id,d){if(!d||!d.app||d.app===APP_ID)return;
+  const open=[[typeof draft!=="undefined"&&draft&&draft.id===id&&dirty,"lakdag"],[regSel===id&&regDirty,"reg"],[matSel===id&&matDirty,"mat"],[krEdit&&krEdit.id===id&&krDirty,"kr"],
+    [stEdit&&stEdit.id===id&&stDirty,"st"],[vsEdit&&vsEdit.id===id&&vsDirty,"vs"],[paEdit&&paEdit.id===id&&paDirty,"pa"],[vrdEdit&&vrdEdit.id===id&&vrdDirty,"vrd"],[lampDirty&&lampEdits&&lampEdits[id],"lamp"]].find(x=>x[0]);
+  if(!open)return;const soort=open[1];let b=$("#conflictBar");if(!b){b=document.createElement("div");b.id="conflictBar";b.setAttribute("role","alert");document.body.appendChild(b)}
+  b.innerHTML=`<span>Let op: dit blad is net op een ander apparaat gewijzigd${d.door?" door <b>"+esc(String(d.door).split("@")[0])+"</b>":""}. Sla je nu op, dan overschrijf je die wijziging.</span><span class="cb-k"><button type="button" class="btn primary" id="cbLaad">Hun versie laden</button><button type="button" class="btn" id="cbNee">Negeren</button></span>`;
+  b.hidden=false;$("#cbNee").onclick=()=>{b.hidden=true};
+  $("#cbLaad").onclick=()=>{b.hidden=true;const klik=()=>setTimeout(()=>{const k=document.querySelector(`[data-edit="${id}"],[data-vedit="${id}"],[data-pedit="${id}"],[data-paedit="${id}"],[data-vid="${id}"] b`);if(k)k.click()},50);
+    if(soort==="lakdag"){dirty=false;const rec=dagen.find(x=>x.id===id);if(rec)draft=draftFrom(rec);render()}
+    else if(soort==="reg"){regDirty=false;regOpen(id)}else if(soort==="mat"){matDirty=false;matOpen(id)}else if(soort==="kr"){krDirty=false;krOpen(id)}
+    else if(soort==="st"){stDirty=false;stEdit=null;renderStoringen();klik()}else if(soort==="vs"){vsDirty=false;vsEdit=null;renderVerslag();klik()}
+    else if(soort==="pa"){paDirty=false;paEdit=null;renderPunten();klik()}else if(soort==="vrd"){vrdDirty=false;vrdEdit=null;renderVoorraad();klik()}
+    else if(soort==="lamp"){lampDirty=false;lampEdits={};renderLampen()}toast("Nieuwste versie geladen")}}
+const conflictZien=s=>{try{s.docChanges().forEach(c=>{if(c.type==="modified"&&!c.doc.metadata.hasPendingWrites)conflictCheck(c.doc.id,c.doc.data())})}catch(e){}};
+function bevestig(titel,regels,ja="Ja, opslaan",nee="Aanpassen"){return new Promise(res=>{const m=$("#modal");const klaar=v=>{m.hidden=true;m.innerHTML="";res(v)};
+  m.innerHTML=`<div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="bvT"><h2 id="bvT">${esc(titel)}</h2><ul class="bv-lijst">${regels.map(r=>`<li>${r}</li>`).join("")}</ul>
+    <div class="pp-knoppen"><button type="button" class="btn primary" id="bvJa">${esc(ja)}</button><button type="button" class="btn" id="bvNee">${esc(nee)}</button></div></div>`;
+  m.hidden=false;m.onclick=e=>{if(e.target===m)klaar(false)};$("#bvJa").onclick=()=>klaar(true);$("#bvNee").onclick=()=>klaar(false);$("#bvNee").focus()})}
 const VRD_CATS=["Lak","Schuurbanden","Kwasten en bakjes","Chemisch afval","Overig"];
 const vrdCat=it=>{const t=(it.naam+" "+(it.opm||"")).toLowerCase();if(it.afval)return "Chemisch afval";if(/kwast|bak\b|binnenbak|verfbak|scotch/.test(t))return "Kwasten en bakjes";if(/schuur|scotch|eka|arkfeo|bs 118/.test(t))return "Schuurbanden";
   if(/(4050)|likapal|lak|grond|primer|härter|harter|walz|sealer|hydro|uv|butyl|verdun/.test(t+" "+(it.lev||""))||(it.keys||[]).includes("tm22"))return "Lak";return "Overig"};
@@ -3760,6 +3783,7 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
       <div class="field"><label>Productfoto</label><div class="vrd-foto" id="vrdFoto"></div><input type="file" id="vrdCam" accept="image/*" capture="environment" hidden><input type="file" id="vrdGal" accept="image/*" hidden></div>
       ${isNew?`<div class="field"><label for="vrd-tel">Huidige voorraad (${rn.schuur?"stuks":rn.meer})</label><div class="inp"><input id="vrd-tel" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(r.telAantal||"")}" placeholder="geteld aantal"></div></div>`:""}
     </div></div>
+    ${!isNew&&(vrdRows.find(x=>x.id===r.id)||{}).log?`<div class="section vrd-log"><h3>Geschiedenis</h3><ul>${(vrdRows.find(x=>x.id===r.id).log||[]).map((e,i)=>({e,i})).reverse().map(({e,i})=>`<li><span class="vl-t">${esc(new Date(e.t).toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}${e.door?" · "+esc(String(e.door).split("@")[0]):""}</span><span class="vl-w">${esc(e.wat)}</span>${e.oud?`<button type="button" class="linkbtn" data-vlterug="${i}">Terugzetten</button>`:""}</li>`).join("")}</ul></div>`:""}
     <div class="foot"><div class="grp">${isNew?"":vrdDel?`<span class="confirm">Product verwijderen? <button class="btn danger-solid" type="button" id="vrdDelJa">Ja</button><button class="btn" type="button" id="vrdDelNee">Annuleren</button></span>`:`<button class="btn danger" type="button" id="vrdDelBtn">Verwijderen</button>`} <button class="btn" type="button" id="vrdSluit">Sluiten</button></div>
       <div class="grp">${vrdErr&&!/^Vul het (getelde )?aantal in\./.test(vrdErr)?`<span class="err">${esc(vrdErr)}</span>`:""}<button class="btn primary" type="button" id="vrdSave" ${vrdSaving||!vrdDirty?"disabled":""}>Opslaan</button></div></div>
     ${orig?(()=>{const on=vrdN(orig),hist=(orig.mutaties||[]).filter(m=>vrdNaTel(orig,m.datum,m.t));return `<div class="section"><h3>Voorraad bijwerken</h3>${vrdMsg?`<p class="vrd-ok">${esc(vrdMsg)}</p>`:""}
@@ -3795,11 +3819,18 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
      const tu=$("#vrdToonUit");if(tu)tu.onclick=()=>{window._vrdUit=!window._vrdUit;renderVoorraad()};
      const mo=$("#vrdMinOk");if(mo)mo.onclick=async()=>{mo.disabled=true;let k=0;for(const inp of el.querySelectorAll("[data-vmin]")){const it=vrdRows.find(x=>x.id===inp.dataset.vmin);if(!it)continue;const v=inp.value===""?0:+inp.value;if(!(v>=0)||v===(+it.min||0))continue;if(await vrdBewaar(it,{min:v}))k++}
        window._vrdTellen=false;renderVoorraad();vrdBadge();toast(k?k+" minimum"+(k===1?"":"s")+" opgeslagen":"Niets gewijzigd")};
-     const to=$("#vrdTelOk");if(to)to.onclick=async()=>{to.disabled=true;let k=0;for(const inp of el.querySelectorAll("[data-vtel]")){if(inp.value===""||!(+inp.value>=0))continue;const it=vrdRows.find(x=>x.id===inp.dataset.vtel);if(!it)continue;const n=vrdN(it);const t=n.schuur?+inp.value/n.per:it.cm?+inp.value/100:+inp.value;
+     const to=$("#vrdTelOk");if(to)to.onclick=async()=>{const vreemd=[];for(const inp of el.querySelectorAll("[data-vtel]")){if(inp.value===""||!(+inp.value>=0))continue;const it=vrdRows.find(x=>x.id===inp.dataset.vtel);if(!it)continue;const n=vrdN(it);const t=n.schuur?+inp.value/n.per:it.cm?+inp.value/100:+inp.value,st=vrdStand(it);
+      if(Math.abs(t-st)>Math.max(5,Math.abs(st)*0.5))vreemd.push(`<b>${esc(it.naam)}</b>: nu ${vrdTxt(it,st)}, ingevuld ${vrdTxt(it,t)}`)}
+     if(vreemd.length&&!(await bevestig("Klopt dit?",[...vreemd,"Dat is een groot verschil met wat de app verwachtte."])))return;
+     to.disabled=true;let k=0;for(const inp of el.querySelectorAll("[data-vtel]")){if(inp.value===""||!(+inp.value>=0))continue;const it=vrdRows.find(x=>x.id===inp.dataset.vtel);if(!it)continue;const n=vrdN(it);const t=n.schuur?+inp.value/n.per:it.cm?+inp.value/100:+inp.value;
        if(await vrdBewaar(it,{telAantal:t,telDatum:today(),telT:Date.now(),geteld:true}))k++}window._vrdTellen=false;renderVoorraad();vrdBadge();toast(k?k+" telling"+(k===1?"":"en")+" opgeslagen":"Niets ingevuld")}}
     el.querySelectorAll("[data-vcat]").forEach(b=>b.onclick=()=>{window._vrdCat=b.dataset.vcat;if(window._vrdTellen)return renderVoorraad();if(zi&&zi.value){zi.value=""}el.querySelectorAll("[data-vcat]").forEach(x=>x.setAttribute("aria-selected",x===b));filt();b.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})});
    const xb=$("#vrdExcel");if(xb)xb.onclick=vrdNaarExcel;const lm=$("#vrdLijstMail");if(lm)lm.onclick=vrdLijstVenster}
   el.querySelectorAll("[data-vw]").forEach(b=>b.onclick=()=>{window._vrdWeerg=b.dataset.vw;renderVoorraad()});
+  el.querySelectorAll("[data-vlterug]").forEach(b=>b.onclick=async()=>{const it=vrdRows.find(x=>vrdEdit&&x.id===vrdEdit.id);if(!it)return;const e=(it.log||[])[+b.dataset.vlterug];if(!e||!e.oud)return;
+    if(!b.dataset.zeker){b.dataset.zeker=1;b.textContent="Tik nog eens: telling terugzetten";return}
+    const log=(it.log||[]).concat([{t:Date.now(),door:vrdDoor(),wat:`Telling teruggezet naar ${vrdTxt(it,+e.oud.telAantal||0)}${e.oud.telDatum?" ("+shortDate(e.oud.telDatum)+")":""}`}]).slice(-40);
+    if(await vrdBewaar(it,{...e.oud,log})){vrdEdit={...vrdEdit,...e.oud,log};toast("Telling teruggezet")}renderVoorraad();vrdBadge()});
   el.querySelectorAll("[data-vbin]").forEach(sp=>{const doe=e=>{e.stopPropagation();e.preventDefault();const it=vrdRows.find(x=>x.id===sp.dataset.vbin);if(it)vrdBinnen(it)};sp.addEventListener("click",doe,true);sp.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")doe(e)})});
   el.querySelectorAll("[data-vbes]").forEach(sp=>{const doe=e=>{e.stopPropagation();e.preventDefault();const it=vrdRows.find(x=>x.id===sp.dataset.vbes);if(!it)return;
       if(!vrdMailAdres){vrdOpen(it.id);return}if(sp.dataset.bezig)return;
@@ -3840,7 +3871,14 @@ ${vrdMsg&&!orig?`<p class="vrd-ok" style="margin-top:10px">${esc(vrdMsg)}</p>`:"
     const t=omz(+v,"#vrd-aant-e");if(await vrdBewaar(orig,{telAantal:t,telDatum:today(),telT:Date.now(),geteld:true}))vrdMsg=`Telling opgeslagen: ${vrdTxt(orig,t)}.`;renderVoorraad()};
 }
 const vrdDoor=()=>(((window.firebase&&firebase.auth&&firebase.auth().currentUser)||{}).email||"");
-async function vrdBewaar(orig,velden){try{const rec={...velden,bijgewerkt:Date.now()};await db.collection("instellingen").doc(orig.id).update(rec);Object.assign(orig,velden,{bijgewerkt:rec.bijgewerkt});vrdErr="";return true}catch(e){vrdErr=saveErr(e);return false}}
+function vrdLogRegel(o,v){const w=[];let oud=null;
+  if("telAantal" in v){w.push(`Geteld: ${vrdTxt(o,vrdStand(o))} → ${vrdTxt(o,+v.telAantal||0)}`);oud={telAantal:o.telAantal??0,telDatum:o.telDatum??null,telT:o.telT??0}}
+  if(v.mutaties&&(v.mutaties.length>(o.mutaties||[]).length)){const m=v.mutaties[v.mutaties.length-1];w.push(`Levering binnen: +${vrdTxt(o,+m.aantal||0)}`)}
+  if("min" in v&&(+v.min||0)!==(+o.min||0))w.push(`Minimum ${fmt(+o.min||0)} → ${fmt(+v.min||0)}`);
+  if("besteldOp" in v&&!v.mutaties)w.push(v.besteldOp?"Besteld":"Markering besteld weggehaald");
+  if("ophaalT" in v)w.push("Ophalen aangevraagd");if("uit" in v&&!!v.uit!==!!o.uit)w.push(v.uit?"Op niet in gebruik gezet":"Weer in gebruik");
+  return w.length?{t:Date.now(),door:vrdDoor(),wat:w.join(" · "),...(oud?{oud}:{})}:null}
+async function vrdBewaar(orig,velden){try{if(!velden.log){const e=vrdLogRegel(orig,velden);if(e)velden={...velden,log:(orig.log||[]).concat([e]).slice(-40)}}const rec={...velden,bijgewerkt:Date.now()};await db.collection("instellingen").doc(orig.id).update(rec);Object.assign(orig,velden,{bijgewerkt:rec.bijgewerkt});vrdErr="";return true}catch(e){vrdErr=saveErr(e);return false}}
 async function saveVoorraad(){const r=vrdEdit;if(!r)return;const n=vrdN(r);
   vrdErr=!(r.naam||"").trim()?"Vul een naam in.":(+r.min<0)||(n.schuur&&!(+r.per>=1))?"Controleer de getallen.":"";
   if(vrdErr)return renderVoorraad();
@@ -3851,6 +3889,8 @@ async function saveVoorraad(){const r=vrdEdit;if(!r)return;const n=vrdN(r);
       volgorde:oud?oud.volgorde??99:vrdRows.length,aangemaakt:oud?oud.aangemaakt||Date.now():Date.now(),bijgewerkt:Date.now()};
     if(oud)for(const [k,v] of Object.entries(oud))if(!(k in rec)&&k!=="id"&&v!==undefined)rec[k]=v;
     ["artnr","lev","opm"].forEach(k=>{if(r[k]!=null)rec[k]=String(r[k]).trim()});rec.uit=!!r.uit;
+    {const w=[];if(!oud)w.push("Product aangemaakt"+(rec.telAantal?`, voorraad ${vrdTxt(rec,rec.telAantal)}`:""));else{if((+oud.min||0)!==rec.min)w.push(`Minimum ${fmt(+oud.min||0)} → ${fmt(rec.min)}`);if(oud.naam!==rec.naam)w.push(`Naam: ${oud.naam} → ${rec.naam}`);if(!!oud.uit!==rec.uit)w.push(rec.uit?"Op niet in gebruik gezet":"Weer in gebruik");
+      if((oud.artnr||"")!==(rec.artnr||""))w.push(`Art.nr. ${oud.artnr||"–"} → ${rec.artnr||"–"}`)}if(w.length)rec.log=((oud&&oud.log)||[]).concat([{t:Date.now(),door:vrdDoor(),wat:w.join(" · ")}]).slice(-40)}
     const id=r.id||DOC_ID("vrd_");rec.code=(r.code||"").trim();rec.foto=oud?oud.foto||null:null;
     if(r.fotoData||r.fotoWeg){if(rec.foto){try{await db.collection("instellingen").doc(rec.foto).delete()}catch(x){}delete fotoCache[rec.foto];rec.foto=null}
       if(r.fotoData){const fid=DOC_ID("foto_vrd_");await db.collection("instellingen").doc(fid).set({voorraad:id,data:r.fotoData,aangemaakt:Date.now()});fotoCache[fid]=r.fotoData;rec.foto=fid}}
@@ -3965,6 +4005,37 @@ function herinneringen(){const h=[];
   if(vrdLoaded){const maand=new Date(Date.now()-30*864e5).toISOString().slice(0,10);const oud=vrdRows.filter(r=>!r.uit&&(r.telDatum||"")<maand);if(oud.length)h.push(["voorraad",`Voorraad van ${oud.length} product${oud.length===1?"":"en"} al een maand niet nageteld`])}
   if(krIsAdmin){let b="";try{b=localStorage.getItem("backupDatum")||""}catch(e){}if(!b||(Date.now()-new Date(b).getTime())>30*864e5)h.push(["backup",b?"Laatste back-up is meer dan een maand oud":"Nog geen back-up gemaakt"])}
   return h}
+const BK_DAGEN=30;
+async function autoBackup(){if(window._bkGedaan||!navigator.onLine||!window._instServer||!dagenLoaded||!window._instDocs)return;window._bkGedaan=1;
+  try{const dag=today(),ix=db.collection("instellingen").doc("bkindex");const isn=await ix.get();const lijst=(isn.exists&&isn.data().dagen)||[];if(lijst.some(x=>x.datum===dag))return;
+    const data=JSON.stringify({gemaakt:Date.now(),door:vrdDoor(),lakdagen:dagen,instellingen:window._instDocs.filter(d=>!/^(foto_|doc_|bk)/.test(d.id))});
+    const st=700000,n=Math.ceil(data.length/st);for(let i=0;i<n;i++)await db.collection("instellingen").doc(`bk_${dag}_${i}`).set({datum:dag,deel:i,delen:n,data:data.slice(i*st,(i+1)*st)});
+    const grens=new Date(Date.now()-BK_DAGEN*864e5).toISOString().slice(0,10);const blijf=lijst.filter(x=>x.datum>=grens).concat([{datum:dag,delen:n,grootte:data.length,t:Date.now()}]);
+    for(const x of lijst.filter(x=>x.datum<grens))for(let i=0;i<(x.delen||1);i++){window._stilWeg=1;try{await db.collection("instellingen").doc(`bk_${x.datum}_${i}`).delete()}catch(e){}window._stilWeg=0}
+    await ix.set({dagen:blijf.sort((a,b)=>a.datum.localeCompare(b.datum))})}catch(e){window._bkGedaan=0}}
+setInterval(()=>{if(typeof dagenLoaded!=="undefined")autoBackup()},20000);
+const BK_SOORT=[["lakdag","Lakdagen"],["vrd_","Voorraad"],["mat_","Materialen"],["stor_","Storingen"],["kras_","Krastesten"],["reg_","Registratiebladen"],["lamp_","Lampen"],["pva_","Aandachtspunten"],["vsl_","Dagverslagen"],["plan_","Planning"],["","Instellingen"]];
+const bkSoort=(col,id)=>col==="lakdagen"?"lakdag":(BK_SOORT.find(([p])=>p&&p!=="lakdag"&&id.startsWith(p))||[""])[0];
+function bkNaam(col,d){const s=bkSoort(col,d.id),dt=d.datum?shortDate(d.datum):"";
+  return s==="lakdag"?`Lakdag ${dt}${d.lak?" · "+d.lak:""}`:s==="vrd_"?(d.naam||d.id):s==="mat_"?`${d.soort==="afschuren"?"Afschuur deuren":d.soort==="schoonmaken"?"Schoonmaken":"Materialen"} ${dt}`:s==="stor_"?(d.titel||"Storing")+(dt?" · "+dt:""):s==="pva_"?(d.titel||d.tekst||"Aandachtspunt").slice(0,60):s==="plan_"?(d.tekst||"Taak").slice(0,60)+(dt?" · "+dt:""):s?`${dt||d.id}`:d.id}
+const bkSchoon=d=>{const o={...d};["id","door","doorT","app","bijgewerkt"].forEach(k=>delete o[k]);return JSON.stringify(o,Object.keys(o).sort())};
+async function herstelVenster(){const m=$("#modal");const sluit=()=>{m.hidden=true;m.innerHTML=""};
+  m.innerHTML=`<div class="modal-box modal-wijd" role="dialog" aria-modal="true" aria-labelledby="hvT"><h2 id="hvT">Terugzetten uit back-up</h2><p class="hint" style="font-family:var(--f-body)">De app maakt elke dag automatisch een back-up en bewaart de laatste ${BK_DAGEN} dagen. Kies een dag, dan zie je wat er sindsdien veranderd is.</p><div id="hvBody">Laden…</div><div class="pp-knoppen"><button type="button" class="btn" id="hvSluit">Sluiten</button></div></div>`;
+  m.hidden=false;m.onclick=e=>{if(e.target===m)sluit()};$("#hvSluit").onclick=sluit;const body=$("#hvBody");
+  let lijst=[];try{const sn=await db.collection("instellingen").doc("bkindex").get();lijst=((sn.exists&&sn.data().dagen)||[]).slice().reverse()}catch(e){body.textContent="Kon de back-ups niet laden.";return}
+  if(!lijst.length){body.innerHTML="<p>Er is nog geen automatische back-up. De eerste wordt vandaag gemaakt.</p>";return}
+  body.innerHTML=`<div class="field"><label for="hvDag">Back-up van</label><select id="hvDag" class="hv-sel">${lijst.map(x=>`<option value="${esc(x.datum)}" data-n="${x.delen||1}">${esc(longDate(x.datum))}</option>`).join("")}</select></div><div id="hvLijst"></div>`;
+  const laad=async()=>{const o=$("#hvDag").selectedOptions[0],dag=o.value,n=+o.dataset.n||1,L=$("#hvLijst");L.innerHTML="Laden…";
+    let data;try{let t="";for(let i=0;i<n;i++){const sn=await db.collection("instellingen").doc(`bk_${dag}_${i}`).get();t+=sn.exists?sn.data().data:""}data=JSON.parse(t)}catch(e){L.textContent="Deze back-up is niet leesbaar.";return}
+    const nu={};dagen.forEach(d=>nu["lakdagen/"+d.id]=d);(window._instDocs||[]).forEach(d=>nu["instellingen/"+d.id]=d);
+    const items=[...data.lakdagen.map(d=>["lakdagen",d]),...data.instellingen.map(d=>["instellingen",d])].map(([c,d])=>{const h=nu[c+"/"+d.id];return {c,d,h,st:!h?"weg":bkSchoon(h)!==bkSchoon(d)?"anders":"gelijk"}}).filter(x=>x.st!=="gelijk");
+    if(!items.length){L.innerHTML="<p>Niets veranderd sinds deze back-up.</p>";return}
+    const groep={};items.forEach(x=>(groep[bkSoort(x.c,x.d.id)]=groep[bkSoort(x.c,x.d.id)]||[]).push(x));
+    L.innerHTML=BK_SOORT.filter(([k])=>groep[k]).map(([k,t])=>`<h3 class="hv-kop">${t} <span>${groep[k].length}</span></h3><ul class="hv-ul">${groep[k].map(x=>{const i=items.indexOf(x);const vr=k==="vrd_"?` · toen geteld ${vrdTxt(x.d,+x.d.telAantal||0)}${x.d.telDatum?" op "+shortDate(x.d.telDatum):""}${x.h?`, nu ${vrdTxt(x.h,+x.h.telAantal||0)}${x.h.telDatum?" op "+shortDate(x.h.telDatum):""}`:""}`:"";
+      return `<li><span><b>${esc(bkNaam(x.c,x.d))}</b><small>${x.st==="weg"?"bestaat nu niet meer":"sindsdien gewijzigd"}${esc(vr)}</small></span><button type="button" class="btn" data-hv="${i}">Terugzetten</button></li>`}).join("")}</ul>`).join("");
+    L.querySelectorAll("[data-hv]").forEach(b=>b.onclick=async()=>{const x=items[+b.dataset.hv];if(!b.dataset.zeker){b.dataset.zeker=1;b.textContent="Tik nog eens";b.classList.add("primary");return}
+      b.disabled=true;const rec={...x.d};delete rec.id;if(x.c==="instellingen"&&x.d.id.startsWith("vrd_"))rec.log=((x.h&&x.h.log)||x.d.log||[]).concat([{t:Date.now(),door:vrdDoor(),wat:"Teruggezet uit back-up van "+shortDate($("#hvDag").value)}]).slice(-40);window._herstel=1;try{await db.collection(x.c).doc(x.d.id).set(rec);b.textContent="Teruggezet ✓";toast("Teruggezet: "+bkNaam(x.c,x.d))}catch(e){b.textContent="Mislukt";b.disabled=false}window._herstel=0})};
+  $("#hvDag").onchange=laad;laad()}
 function maakBackup(){const data={app:"Lakstraat Logboek",gemaakt:new Date().toISOString(),door:vrdDoor(),
     lakdagen:sorted(),lampen:lampSorted(),registratie:regSorted(),materialen:matSorted(),krastest:krasRows,voorraad:vrdRows,storingen:stSorted(),punten:paSorted(),dagverslagen:vsSorted()};
   const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`Lakstraat back-up ${today()}.json`;document.body.appendChild(a);a.click();a.remove();
@@ -4134,6 +4205,10 @@ function matFout(sel){renderMatSheet();toast(matErr,null,null,5000);tril([60,40,
   setTimeout(()=>{const d=document.querySelector(sel)||document.querySelector("#matSheet .err");if(d){d.scrollIntoView({behavior:"smooth",block:"center"});d.classList.add("knipper");setTimeout(()=>d.classList.remove("knipper"),1800)}},50)}
 async function saveMat(){const vrdVoor=vrdLaagIds();
   const r=matDraft;if(!r.datum){matErr="Vul een datum in.";return matFout("#mat-datum")}
+  {const vreemd=[];const eerder=matRows.filter(x=>x.id!==r.id&&matSoort(x.soort)===matSoort(r.soort)).sort((a,b)=>(b.datum||"").localeCompare(a.datum||"")).slice(0,25);
+   for(const m of MATS){const v=matTot(r,m.k);if(!(v>0))continue;const h=eerder.map(x=>matTot(x,m.k)).filter(x=>x>0);const g=h.length?h.reduce((a,b)=>a+b,0)/h.length:0;
+     if((h.length>=3&&v>Math.max(g*3,g+4))||(!h.length&&v>20))vreemd.push(`<b>${esc(m.naam)}</b>: ${fmt(v)}${m.eenheid?" "+(v===1?m.eenheid:m.meer):""}${h.length?` (meestal ± ${fmt(Math.round(g*10)/10)})`:""}`)}
+   if(vreemd.length&&!(await bevestig("Klopt dit?",[...vreemd,"Dat is veel meer dan normaal op een dag."])))return}
   if(matSoort(r.soort)==="normaal"&&!(r.lak||matLak(r))&&["primer","grondlak","deklak"].some(k=>matTot(r,k)>0)){matErr="Kies witte of zwarte lak, dan gaan de blikken van de juiste voorraad af.";return matFout("#matSheet .lakkeuze")}
   matSaving=true;matErr="";renderMatSheet();
   try{const ch=chObj(r.charge,true);
@@ -4198,7 +4273,7 @@ async function start(user){
     walsenLoaded=true; if(mode==="dag"&&!dirty)renderSheet();
   },()=>{$("#offline").hidden=false}));
   unsubs.push(db.collection("lakdagen").onSnapshot(s=>{
-    $("#offline").hidden=true;
+    $("#offline").hidden=true;conflictZien(s);
     dagen=s.docs.map(d=>({id:d.id,...d.data()}));
     dagenLoaded=true;
     if(draft && draft.id && !dirty && !saving){const rec=dagen.find(r=>r.id===draft.id); if(rec)draft=draftFrom(rec); else if(!dagen.length){draft=null;selectedId=null}}
@@ -4206,7 +4281,7 @@ async function start(user){
     if(!s.metadata||!s.metadata.fromCache)slotHerinnering();
   },e=>{$("#offline").hidden=false}));
   unsubs.push(db.collection("instellingen").where(firebase.firestore.FieldPath.documentId(),">=","g").onSnapshot(s=>{
-    const docs=s.docs.map(d=>({id:d.id,...d.data()}));
+    conflictZien(s);const docs=s.docs.map(d=>({id:d.id,...d.data()}));window._instDocs=docs;if(!(s.metadata&&s.metadata.fromCache))window._instServer=1;
     lampRows=docs.filter(d=>d.id.startsWith("lamp_")); regSheets=docs.filter(d=>d.id.startsWith("reg_"));
     storingen=docs.filter(d=>d.id.startsWith("stor_")); const tdd=docs.find(d=>d.id==="tdmail"); tdMail=(tdd&&tdd.email)||""; if(tab==="storingen")renderTdMail(); matRows=docs.filter(d=>d.id.startsWith("mat_")); matLoaded=true; krasRows=docs.filter(d=>d.id.startsWith("kras_")); krLoaded=true; {const km=docs.find(d=>d.id==="krmail");krMailAdres=(km&&km.email)||""} vrdRows=docs.filter(d=>d.id.startsWith("vrd_")).map(metEtiket); vrdLoaded=true; syncEigenMats(); if(!(s.metadata&&s.metadata.fromCache)&&vrdRows.some(r=>r.etiketV!==1||(r.eigen&&r.code&&ETIKET.has(r.code)&&r.hydroV!==1)))vrdEtiketten();
       {const auto=vrdOntbreekt().filter(x=>x[3]&&x[3].auto);if(auto.length&&!window._autoStd&&!(s.metadata&&s.metadata.fromCache)){window._autoStd=1;(async()=>{for(const a of auto)await vrdStandaard(a[0])})()}} if(tab==="materialen"&&!matDirty)renderMatSheet&&renderMatSheet(); {const vm=docs.find(d=>d.id==="vrdmail");vrdMailAdres=(vm&&vm.email)||"";const vi=docs.find(d=>d.id==="vrdinst");if(vi)vrdInst={levertijd:vi.levertijd??6,levertijdS:vi.levertijdS??3,marge:vi.marge??1,lev:vi.lev||{},ophaalS:vi.ophaalS??2}} if(tab==="voorraad"&&!vrdDirty&&!vrdSaving&&!vrdDel&&!typtIn("#vrdView"))renderVoorraad(); vrdBadge(); vrdDagMelding(); if(tab==="krastest"&&!krDirty&&!krSaving&&!krDel&&!typtIn("#krasView"))renderKras();
@@ -4282,14 +4357,14 @@ function openMeer(){const m=$("#modal");const sluit=()=>{m.hidden=true;m.innerHT
       ${act("vegen",'<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',"Vegen tussen tabbladen: "+(vegenAan()?"aan":"uit"))}
       ${act("geluid",'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',"Geluid bij opslaan: "+(geluidAan()?"aan":"uit"))}
       ${act("groot",'<path d="M4 20 10 4h1l6 16M6.5 14h8"/><path d="M17 8h4M19 6v4"/>',"Grote knoppen: "+(grootAan()?"aan":"uit"))}
-      ${isAdm?act("users",'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0 0-6M21 20c0-2-1-4-3-4.5"/>',"Gebruikers")+act("backup",'<path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3M9 13l3 3 3-3M12 10v6"/>',"Back-up"):""}
+      ${isAdm?act("users",'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0 0-6M21 20c0-2-1-4-3-4.5"/>',"Gebruikers")+act("backup",'<path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3M9 13l3 3 3-3M12 10v6"/>',"Back-up")+act("herstel",'<path d="M4 12a8 8 0 1 0 3-6.3"/><path d="M4 4v5h5"/>',"Terugzetten"):""}
     </div>
     <div class="row" style="margin-top:14px"><button class="btn" type="button" id="meerSluit">Sluiten</button></div></div>`;
   m.hidden=false;m.onclick=e=>{if(e.target===m)sluit()};$("#meerSluit").onclick=sluit;
   m.querySelectorAll("[data-mt]").forEach(b=>b.onclick=()=>{sluit();setTab(b.dataset.mt)});
   m.querySelectorAll("[data-ma]").forEach(b=>b.onclick=()=>{const a=b.dataset.ma;
     if(a==="thema"){wisselThema();openMeer();return}if(a==="groot"){zetGroot(!grootAan());openMeer();return}if(a==="vegen"){try{localStorage.setItem("vegen",vegenAan()?"0":"1")}catch(e){}openMeer();return}if(a==="geluid"){try{localStorage.setItem("geluid",geluidAan()?"0":"1")}catch(e){}piep("ok");openMeer();return}sluit();
-    if(a==="pdf")exportPdf();else if(a==="mail")exportPdf(true);else if(a==="users")$("#btnUsers").click();else if(a==="backup")maakBackup()})}
+    if(a==="pdf")exportPdf();else if(a==="mail")exportPdf(true);else if(a==="users")$("#btnUsers").click();else if(a==="backup")maakBackup();else if(a==="herstel")herstelVenster()})}
 function grootAan(){try{return localStorage.getItem("groot")==="1"}catch(e){return false}}
 function zetGroot(aan){try{localStorage.setItem("groot",aan?"1":"0")}catch(e){}document.documentElement.classList.toggle("groot",!!aan);if(typeof zetPil==="function")setTimeout(zetPil,50)}
 zetGroot(grootAan());
@@ -4341,9 +4416,9 @@ else{
   db=firebase.firestore();
   try{const DR=firebase.firestore.DocumentReference&&firebase.firestore.DocumentReference.prototype;
     if(DR&&!DR._lak){DR._lak=1;const oSet=DR.set,oUpd=DR.update,oDel=DR.delete;
-      const wie=()=>((firebase.auth().currentUser||{}).email||"");const tel=ref=>!/^(foto_|doc_|vrdinst|krmail|vrdmail|backup)/.test(ref.id)&&!(ref.parent&&ref.parent.id==="leden");
-      DR.set=function(d,o){if(d&&typeof d==="object"&&!Array.isArray(d)&&tel(this)&&!window._herstel)d={...d,door:wie(),doorT:Date.now()};return oSet.call(this,d,o)};
-      DR.update=function(d,...r){if(d&&typeof d==="object"&&tel(this)&&!window._geenDoor)d={...d,door:wie(),doorT:Date.now()};return oUpd.call(this,d,...r)};
+      const wie=()=>((firebase.auth().currentUser||{}).email||"");const tel=ref=>!/^(foto_|doc_|bk_|bkindex|vrdinst|krmail|vrdmail|backup)/.test(ref.id)&&!(ref.parent&&ref.parent.id==="leden");
+      DR.set=function(d,o){if(d&&typeof d==="object"&&!Array.isArray(d)&&tel(this)&&!window._herstel)d={...d,door:wie(),doorT:Date.now(),app:APP_ID};return oSet.call(this,d,o)};
+      DR.update=function(d,...r){if(d&&typeof d==="object"&&tel(this)&&!window._geenDoor)d={...d,door:wie(),doorT:Date.now(),app:APP_ID};return oUpd.call(this,d,...r)};
       DR.delete=async function(){let oud=null;try{if(!window._stilWeg&&!/^foto_/.test(this.id)){const sn=await this.get();if(sn.exists)oud=sn.data()}}catch(e){}
         const r=await oDel.call(this);if(oud){const ref=this;toast("Verwijderd","Ongedaan maken",async()=>{window._herstel=1;try{await oSet.call(ref,oud);toast("Teruggezet")}catch(e){}window._herstel=0},6000)}return r}}}catch(e){}
   db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
