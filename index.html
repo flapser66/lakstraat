@@ -1597,16 +1597,17 @@ function tijdlijnHtml(t,lv,krV){if(!lv)return "";
     <div class="tl-balk"><i style="width:${Math.round(n/st.length*100)}%"></i></div>
     <ol class="tl">${st.map(([nm,ok,tb,x],i)=>`<li class="${ok?"ok":i===vlg?"nu":""}"><button type="button" data-todo="${tb}" data-x="${esc(x)}"><span class="tl-dot">${ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':i+1}</span><span class="tl-nm">${nm}</span></button></li>`).join("")}</ol></section>`}
 function verbruikHtml(gw){const wk=d=>{const x=new Date(d+"T12:00:00");const dag=(x.getDay()+6)%7;x.setDate(x.getDate()-dag);return x.toISOString().slice(0,10)};
-  const nu=wk(today()),weken=[];for(let i=9;i>=0;i--){const x=new Date(nu+"T12:00:00");x.setDate(x.getDate()-7*i);weken.push(x.toISOString().slice(0,10))}
-  const tot={};weken.forEach(w=>tot[w]=0);let schuur=0;
-  matRows.filter(r=>matSoort(r.soort)==="normaal").forEach(r=>{const w=wk(r.datum||"");if(w in tot){tot[w]+=["primer","grondlak","deklak"].reduce((a,k)=>a+matTot(r,k),0);if(w===nu)schuur+=MATS.filter(m=>/^p\d/.test(m.k)).reduce((a,m)=>a+matTot(r,m.k),0)}});
-  const wnr=d=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+3);const j=new Date(x.getFullYear(),0,4);return 1+Math.round(((x-j)/864e5-3+((j.getDay()+6)%7))/7)};
-  const pts=weken.map(w=>{const e=new Date(w+"T12:00:00");e.setDate(e.getDate()+6);const y=Math.round(tot[w]*10)/10;return {x:"wk "+wnr(w),tip:`Week ${wnr(w)} (${shortDate(w)} – ${shortDate(e.toISOString().slice(0,10))}): ${fmt(y)} blikken`,y}}),gem=pts.filter(p=>p.y>0);
-  if(!gem.length)return "";
-  const g=gem.reduce((a,p)=>a+p.y,0)/gem.length;
-  return `<section class="tegel t-breed"><h3>Lakverbruik per week <span class="tegel-sub">primer, grondlak en deklak in blikken</span></h3>
-    ${lijnGrafiek(pts,{w:gw,h:170,min:0,label:"Lakverbruik per week"})}
-    <p class="tegel-sub">Gemiddeld <b>${f1(g)}</b> blikken per week in weken met lakken. Deze week tot nu: <b>${f1(tot[nu])}</b> blikken lak${schuur?` en ${f1(schuur)} vel schuurpapier`:""}.</p></section>`}
+  const nu=wk(today()),per={};let week=0,schuur=0;
+  matRows.filter(r=>matSoort(r.soort)==="normaal"&&r.datum).forEach(r=>{const lak=matLak(r)||"",k=r.datum+"|"+lak,v=LAK_K.reduce((a,x)=>a+matTot(r,x),0);(per[k]=per[k]||{datum:r.datum,lak,y:0}).y+=v;
+    if(wk(r.datum)===nu){week+=v;schuur+=MATS.filter(m=>/^p\d/.test(m.k)).reduce((a,m)=>a+matTot(r,m.k),0)}});
+  const dagen=Object.values(per).filter(d=>d.y>0).sort((a,b)=>a.datum.localeCompare(b.datum)||a.lak.localeCompare(b.lak)).slice(-15);
+  if(!dagen.length)return "";
+  const pts=dagen.map(d=>({x:shortDate(d.datum),y:Math.round(d.y*10)/10,kleur:d.lak==="zwart"?"#151515":d.lak==="wit"?"#9aa6b8":"var(--accent)",tip:`${longDate(d.datum)}${d.lak?" · "+d.lak:""} · ${fmt(Math.round(d.y*10)/10)} blikken`}));
+  const g=dagen.reduce((a,d)=>a+d.y,0)/dagen.length;
+  return `<section class="tegel t-breed"><h3>Lakverbruik per lakdag <span class="tegel-sub">primer, grondlak en deklak in blikken · laatste ${dagen.length} lakdagen</span></h3>
+    ${lijnGrafiek(pts,{w:gw,h:170,min:0,label:"Lakverbruik per lakdag"})}
+    <div class="leg"><span><i style="background:#9aa6b8"></i>wit</span><span><i style="background:#151515"></i>zwart</span></div>
+    <p class="tegel-sub">Gemiddeld <b>${f1(g)}</b> blikken per lakdag. Deze week tot nu: <b>${f1(week)}</b> blikken lak${schuur?` en ${f1(schuur)} vel schuurpapier`:""}.</p></section>`}
 function lijnGrafiek(punten,opt={}){ // punten: [{x:label,y:getal,kleur}]
   const W=opt.w||560,H=opt.h||170,P=30;if(!punten.length)return `<div class="graf-leeg">Nog geen gegevens.</div>`;
   const ys=punten.map(p=>p.y);let mn=opt.min??Math.min(...ys),mx=opt.max??Math.max(...ys);if(mx===mn){mn-=0.5;mx+=0.5}const sp=mx-mn;
