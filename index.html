@@ -4,7 +4,7 @@
 <script>if(location.hostname==="flapser66.github.io")location.replace("https://lakstraat-logboek.web.app/")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>Lakstraat Logboek</title>
+<title>Logboek Lakstraat</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0E4C92">
 <link rel="icon" href="icon-192.png">
@@ -991,7 +991,7 @@ html.groot{zoom:1.18}html.groot .stepper button{min-width:56px}
     <img class="brand-logo" src="logo-ideaal.png" alt="Houtindustrie Ideaal" width="237" height="107">
     <div class="brand">
       <div class="eyebrow">Lakstraat</div>
-      <h1>Walsinstellingen logboek</h1>
+      <h1>Logboek lakstraat</h1>
       <div class="groet" id="groet"></div>
     </div>
   </header>
@@ -2340,7 +2340,7 @@ function docxBlob(bodyXml){
 }
 function buildWordBody(){
   const B=[];
-  B.push(wP("Lakstraat logboek",{style:"Titel"}));
+  B.push(wP("Logboek lakstraat",{style:"Titel"}));
   B.push(wP([wRun("Houtindustrie Ideaal · gemaakt op "+longDate(today()),{color:"56637A"})],{after:240}));
 
   // --- Walsen
@@ -2578,7 +2578,7 @@ function huisMail(onderwerp,tekst,logo){const e=t=>String(t).replace(/&/g,"&amp;
   return `<div style="background:#eef1f5;padding:18px 0;font-family:Segoe UI,Arial,sans-serif"><table align="center" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:8px;overflow:hidden">
 <tr><td bgcolor="#0E4C92" style="background:#0E4C92;background-image:linear-gradient(90deg,#0B3F7A,#1A6AD0);padding:16px 22px"><table cellpadding="0" cellspacing="0"><tr>${logo?`<td style="padding-right:16px;border-right:1px solid #6f97c9"><img src="cid:ideaallogo" height="38" alt="Houtindustrie Ideaal" style="display:block;height:38px"></td>`:""}<td style="padding-left:16px;color:#ffffff"><div style="font-size:10px;letter-spacing:2px;color:#cfe0f5">LAKSTRAAT LOGBOEK</div><div style="font-size:18px;font-weight:bold;color:#ffffff">${e(onderwerp)}</div></td></tr></table></td></tr>
 <tr><td style="padding:22px;font-size:14px;line-height:1.5;color:#141c26">${html}</td></tr>
-<tr><td style="padding:12px 22px;border-top:1px solid #e6e9ee;font-size:11px;color:#8a919c">Verstuurd vanuit het Lakstraat Logboek · Houtindustrie Ideaal</td></tr></table></div>`}
+<tr><td style="padding:12px 22px;border-top:1px solid #e6e9ee;font-size:11px;color:#8a919c">Verstuurd vanuit het Logboek Lakstraat · Houtindustrie Ideaal</td></tr></table></div>`}
 async function maakStoringPdf(s,fotos,T={kop:"Storingsmelding",l1:"Oorzaak",l2:"Oplossing"}){
   const W=595,H=842,M=48,CW=W-2*M;const pages=[];let ops=[],y;
   const nieuwePagina=()=>{if(ops.length)pages.push(ops);ops=[];y=H-M};
@@ -2607,7 +2607,7 @@ async function maakStoringPdf(s,fotos,T={kop:"Storingsmelding",l1:"Oorzaak",l2:"
       ops.push(`q ${w.toFixed(1)} 0 0 ${h.toFixed(1)} ${M} ${(y-h).toFixed(1)} cm /${name} Do Q`);y-=h+12}}
   pages.push(ops);
   // voettekst op elke pagina
-  pages.forEach((p,i)=>huisVoet(p,M,W,"Houtindustrie Ideaal · Lakstraat Logboek",`gemaakt ${longDate(today())} · pagina ${i+1} van ${pages.length}`));
+  pages.forEach((p,i)=>huisVoet(p,M,W,"Houtindustrie Ideaal · Logboek Lakstraat",`gemaakt ${longDate(today())} · pagina ${i+1} van ${pages.length}`));
   return pdfBytes(pages,imgs,W,H);
 }
 // ===================== LOGBOEK ALS PDF =====================
@@ -2645,7 +2645,7 @@ async function maakLogboekPdf(meld,opt){
   const tijd=t=>new Date(t).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
   if(opt.lijst){nieuwePagina();y-=30;txt("Voorraadlijst lakstraat",M,y,28,true,BLAUW);y-=24;txt("Stand op "+longDate(today())+" · Houtindustrie Ideaal",M,y,12,false,GRIJS);y-=24}else{
   // voorblad
-  nieuwePagina();y-=60;txt("Lakstraat logboek",M,y,34,true,BLAUW);y-=28;txt("Periode: "+periode,M,y,13,true);y-=20;txt("Houtindustrie Ideaal · gemaakt op "+longDate(today()),M,y,11,false,GRIJS);y-=36;
+  nieuwePagina();y-=60;txt("Logboek lakstraat",M,y,34,true,BLAUW);y-=28;txt("Periode: "+periode,M,y,13,true);y-=20;txt("Houtindustrie Ideaal · gemaakt op "+longDate(today()),M,y,11,false,GRIJS);y-=36;
   [["Lakdagen",fDagen.length,"walsen"],["Lampregels",fLamp.length,"lampen"],["Registratiebladen",fReg.length,"registratie"],["Materialenbladen",fMat.length,"materialen"],["Storingen",fSt.length,"storingen"],["Punten van aandacht",fPa.length,"punten"],["Dagverslagen",fVs.length,"verslag"],["Krastesten",krasRows.filter(inR).length,"krastest"],["Voorraadproducten",vrdRows.length,"voorraad"]].filter(x=>deel(x[2])).forEach(([a,b])=>{txt(a,M,y,12,true);txt(String(b),M+170,y,12,false);y-=20});
   }
   // lakdagen
@@ -2724,7 +2724,7 @@ async function maakLogboekPdf(meld,opt){
       y-=6;ruimte(10);ops.push(`0.85 0.87 0.9 rg ${M} ${y} ${CW} 0.8 re f`);y-=12}}
   if(deel("registratie")&&fReg.length)ruimte(20),alinea("Opbrengst in gr/m2. \"(buiten)\" betekent dat de waarde buiten het middengebied van het registratieblad valt.",8,false,GRIJS);
   pages.push(ops);
-  pages.forEach((pg,i)=>huisVoet(pg,M,W,"Houtindustrie Ideaal · Lakstraat Logboek",`gemaakt ${longDate(today())} · pagina ${i+1} van ${pages.length}`));
+  pages.forEach((pg,i)=>huisVoet(pg,M,W,"Houtindustrie Ideaal · Logboek Lakstraat",`gemaakt ${longDate(today())} · pagina ${i+1} van ${pages.length}`));
   meld("PDF opslaan…");
   return pdfBytes(pages,imgs,W,H);
 }
@@ -2766,7 +2766,7 @@ function exportPdf(mail){mail=mail===true;
         const bytes=await maakLogboekPdf(t=>{go.textContent=t},opt);const per=opt.van===opt.tot?longDate(opt.van):shortDate(opt.van)+" t/m "+shortDate(opt.tot);
         const namen=PDF_DELEN.filter(([k])=>opt.delen.includes(k)).map(x=>x[1]);
         if(bytes.length>3000000){go.textContent="PDF is te groot voor één mail. Kies een kortere periode of minder onderdelen.";go.disabled=false;bev=false;return}
-        go.textContent="Verzenden…";const res=await msVerstuur(null,bytes,"Lakstraat logboek "+per.replace(/[\\/:*?"<>|]/g,"-")+".pdf","Lakstraat logboek "+per,`Lakstraat logboek ${per}\n\nIn de bijlage (PDF):\n- ${namen.join("\n- ")}\n\nVerstuurd vanuit het Lakstraat Logboek${vrdDoor()?" door "+vrdDoor():""}.`,token,aan);
+        go.textContent="Verzenden…";const res=await msVerstuur(null,bytes,"Logboek lakstraat "+per.replace(/[\\/:*?"<>|]/g,"-")+".pdf","Logboek lakstraat "+per,`Logboek lakstraat ${per}\n\nIn de bijlage (PDF):\n- ${namen.join("\n- ")}\n\nVerstuurd vanuit het Logboek Lakstraat${vrdDoor()?" door "+vrdDoor():""}.`,token,aan);
         if(res==="login"){go.textContent="Aanmelden bij Microsoft…";return msLogin(null)}go.textContent="✓ Verstuurd naar "+aan;setTimeout(sluit,1800)}
       catch(e){console.error(e);go.textContent="Versturen mislukt";go.disabled=false;bev=false}return}
     go.disabled=true;
@@ -2781,7 +2781,7 @@ function exportPdf(mail){mail=mail===true;
 let tdMail="";
 function storingTekst(s){return [`Storing: ${s.titel||""}`,s.onderdeel?`Wals / onderdeel: ${s.onderdeel}`:"",s.datum?`Datum: ${longDate(s.datum)}`:"","",
   "Oorzaak:",s.oorzaak||"Niet ingevuld.","","Oplossing:",s.oplossing||"Niet ingevuld.",s.trefwoorden?`\nTrefwoorden: ${s.trefwoorden}`:"",
-  (s.fotos&&s.fotos.length)?`\nIn de bijgevoegde PDF staan ${s.fotos.length} foto${s.fotos.length===1?"":"'s"}.`:"","","Verstuurd vanuit het Lakstraat Logboek."].filter(x=>x!=="").join("\n").replace(/\n{3,}/g,"\n\n")}
+  (s.fotos&&s.fotos.length)?`\nIn de bijgevoegde PDF staan ${s.fotos.length} foto${s.fotos.length===1?"":"'s"}.`:"","","Verstuurd vanuit het Logboek Lakstraat."].filter(x=>x!=="").join("\n").replace(/\n{3,}/g,"\n\n")}
 function bestandsnaam(s){return ("Storing "+(s.datum||"")+" "+(s.titel||"")).replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g," ").trim().slice(0,80)+".pdf"}
 // ===================== MICROSOFT (automatisch mailen via Outlook) =====================
 const MS={client:"81a83bb6-905f-4c56-8337-80bffa9b134c",base:"https://login.microsoftonline.com/consumers/oauth2/v2.0",
@@ -3137,7 +3137,7 @@ let vsMail="peter@ideaal.nl";
 function vsPdfObj(v,sig){return {titel:v.titel||("Dagverslag "+(v.datum?longDate(v.datum):"")),onderdeel:v.lak?LAKKEN[v.lak]:"",datum:v.datum,oorzaak:v.tekst,trefwoorden:v.initialen||v.handtekening?"":v.door||"",paraaf:v.initialen||sig?{ini:v.initialen||"",sig}:null}}
 function vsOnderwerp(v){return "Dagverslag lakstraat "+(v.datum?longDate(v.datum):"")+(v.titel?": "+v.titel:"")}
 function vsTekst(v){const n=(v.fotos||[]).length;return [vsOnderwerp(v),v.lak?"Lak: "+LAKKEN[v.lak]:"","",v.tekst||"",
-  n?`\nIn de bijgevoegde PDF ${n===1?"staat 1 foto":"staan "+n+" foto's"}.`:"",v.initialen?"\nParaaf: "+v.initialen:v.door?"\nGeschreven door "+v.door:"","","Verstuurd vanuit het Lakstraat Logboek."].filter((x,i)=>x!==""||i===2||i===6).join("\n")}
+  n?`\nIn de bijgevoegde PDF ${n===1?"staat 1 foto":"staan "+n+" foto's"}.`:"",v.initialen?"\nParaaf: "+v.initialen:v.door?"\nGeschreven door "+v.door:"","","Verstuurd vanuit het Logboek Lakstraat."].filter((x,i)=>x!==""||i===2||i===6).join("\n")}
 function vsBestand(v){return ("Dagverslag "+(v.datum||"")+" "+(v.titel||"")).replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g," ").trim().slice(0,80)+".pdf"}
 async function verstuurVerslag(id,knop,bevestigd){
   const s=verslagen.find(x=>x.id===id);if(!s)return;
@@ -3195,7 +3195,7 @@ function renderVsMail(){const el=$("#vsMail");if(!el)return;
 const PA_PDF={kop:"Punt van aandacht",l1:"Omschrijving",l2:"Actie / afspraak"};
 function puntTekst(s){return [`Punt van aandacht: ${s.titel||""}`,s.onderdeel?`Wals / onderdeel: ${s.onderdeel}`:"",s.datum?`Datum: ${longDate(s.datum)}`:"","",
   "Omschrijving:",s.oorzaak||"Niet ingevuld.","","Actie / afspraak:",s.oplossing||"Niet ingevuld.",s.trefwoorden?`\nTrefwoorden: ${s.trefwoorden}`:"",
-  (s.fotos&&s.fotos.length)?`\nIn de bijgevoegde PDF staan ${s.fotos.length} foto${s.fotos.length===1?"":"'s"}.`:"","","Verstuurd vanuit het Lakstraat Logboek."].filter(x=>x!=="").join("\n").replace(/\n{3,}/g,"\n\n")}
+  (s.fotos&&s.fotos.length)?`\nIn de bijgevoegde PDF staan ${s.fotos.length} foto${s.fotos.length===1?"":"'s"}.`:"","","Verstuurd vanuit het Logboek Lakstraat."].filter(x=>x!=="").join("\n").replace(/\n{3,}/g,"\n\n")}
 function puntBestand(s){return ("Punt van aandacht "+(s.datum||"")+" "+(s.titel||"")).replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g," ").trim().slice(0,80)+".pdf"}
 let paMail="peter@ideaal.nl";
 
@@ -3515,7 +3515,7 @@ let krMailAdres="";const krMail=()=>krMailAdres||vsMail||"";
 const KR_PDF={kop:"Krastest",l1:"Uitslag",l2:null,rij1:"Lak",rij3:""};
 function krUitslag(r){const k=krKlasse(r),x=KR_SCORE.find(q=>q[0]===k);
   return [`SKH-klasse: ${k??"–"}${x?" ("+x[1]+")":""}`,x?x[2]:"",`Krastest geslaagd: ${r.geslaagd===true?"Ja":r.geslaagd===false?"Nee":"–"}`,"","Bepaling volgens SKH-publicatie 05-01 (dubbele kruissnede)."].filter((l,i)=>l||i===3).join("\n")}
-function krTekst(r){return `Krastest lakstraat ${longDate(r.datum)}${r.lak?" · "+LAKKEN[r.lak]:""}\n\n${krUitslag(r)}${r.initialen?"\n\nParaaf: "+r.initialen:""}\n\nVerstuurd vanuit het Lakstraat Logboek.`}
+function krTekst(r){return `Krastest lakstraat ${longDate(r.datum)}${r.lak?" · "+LAKKEN[r.lak]:""}\n\n${krUitslag(r)}${r.initialen?"\n\nParaaf: "+r.initialen:""}\n\nVerstuurd vanuit het Logboek Lakstraat.`}
 async function krGemaild(lijst,aan){const nu=Date.now();window._geenDoor=1;for(const x of lijst){if(!x||!x.id)continue;try{await db.collection("instellingen").doc(x.id).update({gemaild:nu,gemaildAan:aan});const k=krasRows.find(y=>y.id===x.id);if(k){k.gemaild=nu;k.gemaildAan=aan}}catch(e){}}window._geenDoor=0;krSel.clear();setTimeout(()=>{if(tab==="krastest"&&!krDirty)renderKras()},1500)}
 async function krVerstuur(r,knop,bevestigd){const aan=krMail();if(!aan){krErr="Stel eerst een e-mailadres in.";return renderKras()}
   const onderwerp=`Krastest ${longDate(r.datum)}${r.lak?" ("+r.lak+")":""}`;
@@ -3533,7 +3533,7 @@ let krSel=new Set();
 const krKies=(mk,ids)=>krasRows.filter(r=>ids?ids.includes(r.id):(r.datum||"").slice(0,7)===mk).sort((a,b)=>(a.datum||"").localeCompare(b.datum||"")||(a.aangemaakt||0)-(b.aangemaakt||0));
 const krPeriode=(mk,ids)=>{if(!ids)return maandNaam(mk);const r=krKies(mk,ids);if(!r.length)return "selectie";const a=r[0].datum,b=r[r.length-1].datum;return a===b?longDate(a):shortDate(a)+" t/m "+shortDate(b)};
 function krMaandTekst(mk,ids){const rows=krKies(mk,ids);
-  return [`Krastesten lakstraat ${krPeriode(mk,ids)} (SKH-publicatie 05-01)`,"",...(rows.length?rows.map(r=>`${paperDate(r.datum)}  ${r.lak==="wit"?"Wit  ":r.lak==="zwart"?"Zwart":"     "}  klasse ${krKlasse(r)??"–"}  geslaagd: ${r.geslaagd===true?"ja":r.geslaagd===false?"NEE":"–"}  paraaf: ${r.initialen||"–"}`):["Geen krastesten geselecteerd."]),"",`${rows.length} test${rows.length===1?"":"en"}, ${rows.filter(r=>r.geslaagd===true).length} geslaagd, ${rows.filter(r=>r.geslaagd===false).length} niet geslaagd.`,"","Verstuurd vanuit het Lakstraat Logboek."].join("\n")}
+  return [`Krastesten lakstraat ${krPeriode(mk,ids)} (SKH-publicatie 05-01)`,"",...(rows.length?rows.map(r=>`${paperDate(r.datum)}  ${r.lak==="wit"?"Wit  ":r.lak==="zwart"?"Zwart":"     "}  klasse ${krKlasse(r)??"–"}  geslaagd: ${r.geslaagd===true?"ja":r.geslaagd===false?"NEE":"–"}  paraaf: ${r.initialen||"–"}`):["Geen krastesten geselecteerd."]),"",`${rows.length} test${rows.length===1?"":"en"}, ${rows.filter(r=>r.geslaagd===true).length} geslaagd, ${rows.filter(r=>r.geslaagd===false).length} niet geslaagd.`,"","Verstuurd vanuit het Logboek Lakstraat."].join("\n")}
 // ingevuld maandformulier als PDF (getekend op canvas, één A4)
 function laadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
 function jpegPdf(pagesIn){const enc=new TextEncoder();const parts=[];let len=0;const offs=[];
@@ -3551,7 +3551,7 @@ async function cvBand(g,W,h,titel){const gr=g.createLinearGradient(0,0,W,0);gr.a
   const lg=await ideaalLogo(),lh=h*0.56,lx=70;let lw=0;if(lg){lw=lh*lg.width/lg.height;g.drawImage(lg,lx,(h-lh)/2,lw,lh)}
   g.fillStyle="rgba(255,255,255,.35)";g.fillRect(lx+lw+30,h*0.2,2,h*0.6);const tx=lx+lw+60;
   g.fillStyle="#CFE0F5";g.font="700 17px Arial";g.fillText("LAKSTRAAT LOGBOEK",tx,h/2-8);g.fillStyle="#fff";g.font="700 36px Arial";g.fillText(titel,tx,h/2+30)}
-function cvVoet(g,W,H,i,n){g.fillStyle="#1A6AD0";g.fillRect(70,H-70,W-140,3);g.fillStyle="#7A828F";g.font="17px Arial";g.fillText("Houtindustrie Ideaal · Lakstraat Logboek",70,H-40);
+function cvVoet(g,W,H,i,n){g.fillStyle="#1A6AD0";g.fillRect(70,H-70,W-140,3);g.fillStyle="#7A828F";g.font="17px Arial";g.fillText("Houtindustrie Ideaal · Logboek Lakstraat",70,H-40);
   const t=`gemaakt ${longDate(today())} · pagina ${i} van ${n}`;g.fillText(t,W-70-g.measureText(t).width,H-40)}
 async function krFormPdf(mk,ids){const W=1240,H=1754,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
   x.fillStyle="#fff";x.fillRect(0,0,W,H);const M=70,BL="#0E4C92";
@@ -3755,7 +3755,7 @@ const DEUR_SVG=`<img class="upd-deur" src="update-deur.webp" alt="" width="170" 
 function toonUpdate(){if(document.getElementById("updVenster"))return;const oud=document.getElementById("updBalk");if(oud)oud.remove();
   const open=[typeof dirty!=="undefined"&&dirty,regDirty,matDirty,krDirty,stDirty,vsDirty,paDirty,vrdDirty,lampDirty].some(Boolean);
   const v=document.createElement("div");v.id="updVenster";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");v.setAttribute("aria-labelledby","updT");
-  v.innerHTML=`<div class="upd-kaart">${DEUR_SVG}<h2 id="updT">Er is een nieuwe versie!</h2><p>Druk op <b>Updaten</b> om de nieuwste versie van het Lakstraat Logboek te laden.</p>
+  v.innerHTML=`<div class="upd-kaart">${DEUR_SVG}<h2 id="updT">Er is een nieuwe versie!</h2><p>Druk op <b>Updaten</b> om de nieuwste versie van het Logboek Lakstraat te laden.</p>
     ${open?'<p class="upd-let">Let op: je hebt nog iets dat niet is opgeslagen. Sla dat eerst op, of kies Later.</p>':""}
     <button type="button" class="btn primary upd-knop" id="updNu">Updaten</button><button type="button" class="linkbtn" id="updLater">Later</button></div>`;
   document.body.appendChild(v);setTimeout(()=>{const k=$("#updNu");if(k)k.focus()},50);
@@ -3968,7 +3968,7 @@ function vrdBadge(){const n=vrdRows.filter(r=>(vrdLaag(r)&&!vrdBesteld(r))||(vrd
 let vrdMailAdres="";
 function vrdBestelTekst(its,aantal){const groep=its.length>1,regel=it=>{const s=vrdStand(it),w=vrdWekenOver(it),p=vrdPerWeek(it);const at=groep?[it.artnr&&"art. "+it.artnr,it.opm].filter(Boolean).join(" · "):vrdArtTxt(it);return `- ${it.naam}${at?" ("+at+")":""}: nog ${vrdTxt(it,s)}${w!=null?`, genoeg voor ongeveer ${f1(w)} weken`:""}${p?` (verbruik ± ${vrdTxt(it,p)} per week, levertijd ± ${vrdLt(it)} weken)`:""}${aantal?`\n  Gewenst aantal: ${aantal}`:""}`};
   let lijst;if(its.length>1){const g={};its.forEach(it=>(g[it.lev||"Overig"]=g[it.lev||"Overig"]||[]).push(it));lijst=Object.keys(g).sort((a,b)=>(a==="Overig")-(b==="Overig")||a.localeCompare(b)).flatMap(l=>[l+":",...g[l].sort((a,b)=>(a.artnr||"~").localeCompare(b.artnr||"~")).map(regel),""]);lijst.pop()}else lijst=its.map(regel);
-  return ["Graag bestellen voor de lakstraat:","",...lijst,its.some(i=>i.foto)?"\nFoto's van de producten zitten als bijlage bij deze mail.":"","","Verstuurd vanuit het Lakstraat Logboek"+(vrdDoor()?" door "+vrdDoor():"")+"."].join("\n")}
+  return ["Graag bestellen voor de lakstraat:","",...lijst,its.some(i=>i.foto)?"\nFoto's van de producten zitten als bijlage bij deze mail.":"","","Verstuurd vanuit het Logboek Lakstraat"+(vrdDoor()?" door "+vrdDoor():"")+"."].join("\n")}
 function vrdBinnen(it){const m=$("#modal");const sluit=()=>{m.hidden=true;m.innerHTML=""};const n=vrdN(it);
   const eh=it.cm?`<select id="vbE" class="vrd-e" aria-label="Eenheid"><option value="c">cm</option><option value="m">meter</option></select>`:n.schuur?`<select id="vbE" class="vrd-e" aria-label="Eenheid"><option value="s">stuks</option><option value="b">bundels</option></select>`:`<span>${esc(n.meer)}</span>`;
   m.innerHTML=`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="vbT"><h2 id="vbT">Levering binnen</h2><p class="hint"><b>${esc(it.naam)}</b>${it.artnr?" · art. "+esc(it.artnr):""}<br>Besteld op ${esc(shortDate(it.besteldOp||""))} · nu ${vrdTxt(it,vrdStand(it))}</p>
@@ -3990,7 +3990,7 @@ async function vrdOpgehaald(knop){if(!knop.dataset.zeker){knop.dataset.zeker=1;k
   for(const r of vrdRows.filter(r=>r.afval==="vol"&&!r.uit))await vrdBewaar(r,{telAantal:0,telDatum:today(),telT:Date.now(),geteld:true});toast("Afval opgehaald, brandkast leeg");renderVoorraad();vrdBadge()}
 async function vrdOphaal(knop,bevestigd){const vol=vrdRows.filter(r=>r.afval==="vol"&&!r.uit),leeg=vrdRows.filter(r=>r.afval==="leeg"&&!r.uit);
   const onderwerp="Chemisch afval ophalen · "+longDate(today());
-  const tekst=["Graag het chemisch afval van de lakstraat laten ophalen: "+vrdPallets()+" pallets (elk 1 ton VL + 1 ton VO).","",...vol.filter(r=>vrdStand(r)>0).map(r=>`- ${r.naam}${vrdArtTxt(r)?" ("+vrdArtTxt(r)+")":""}: ${vrdTxt(r,vrdStand(r))}`),"","Lege tonnen en doppen op voorraad:",...leeg.map(r=>`- ${r.naam}${r.artnr?" (art. "+r.artnr+")":""}: ${vrdTxt(r,vrdStand(r))}`),"","Graag ook evenveel lege Dekseldrums en doppen meeleveren als er volle tonnen worden opgehaald.","","Verstuurd vanuit het Lakstraat Logboek"+(vrdDoor()?" door "+vrdDoor():"")+"."].join("\n");
+  const tekst=["Graag het chemisch afval van de lakstraat laten ophalen: "+vrdPallets()+" pallets (elk 1 ton VL + 1 ton VO).","",...vol.filter(r=>vrdStand(r)>0).map(r=>`- ${r.naam}${vrdArtTxt(r)?" ("+vrdArtTxt(r)+")":""}: ${vrdTxt(r,vrdStand(r))}`),"","Lege tonnen en doppen op voorraad:",...leeg.map(r=>`- ${r.naam}${r.artnr?" (art. "+r.artnr+")":""}: ${vrdTxt(r,vrdStand(r))}`),"","Graag ook evenveel lege Dekseldrums en doppen meeleveren als er volle tonnen worden opgehaald.","","Verstuurd vanuit het Logboek Lakstraat"+(vrdDoor()?" door "+vrdDoor():"")+"."].join("\n");
   if(!navigator.onLine){location.href=`mailto:${encodeURIComponent(vrdMailAdres)}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(tekst)}`;return}
   if(!bevestigd){const l=knop.textContent;knop.textContent="Tik nog eens: mail naar "+vrdMailAdres;knop.onclick=()=>vrdOphaal(knop,true);setTimeout(()=>{if(knop.isConnected&&!knop.disabled){knop.textContent=l;knop.onclick=()=>vrdOphaal(knop,false)}},6000);return}
   knop.disabled=true;knop.textContent="Verzenden…";
@@ -4056,7 +4056,7 @@ async function herstelVenster(){const m=$("#modal");const sluit=()=>{m.hidden=tr
     L.querySelectorAll("[data-hv]").forEach(b=>b.onclick=async()=>{const x=items[+b.dataset.hv];if(!b.dataset.zeker){b.dataset.zeker=1;b.textContent="Tik nog eens";b.classList.add("primary");return}
       b.disabled=true;const rec={...x.d};delete rec.id;if(x.c==="instellingen"&&x.d.id.startsWith("vrd_"))rec.log=((x.h&&x.h.log)||x.d.log||[]).concat([{t:Date.now(),door:vrdDoor(),wat:"Teruggezet uit back-up van "+shortDate($("#hvDag").value)}]).slice(-40);window._herstel=1;try{await db.collection(x.c).doc(x.d.id).set(rec);b.textContent="Teruggezet ✓";toast("Teruggezet: "+bkNaam(x.c,x.d))}catch(e){b.textContent="Mislukt";b.disabled=false}window._herstel=0})};
   $("#hvDag").onchange=laad;laad()}
-function maakBackup(){const data={app:"Lakstraat Logboek",gemaakt:new Date().toISOString(),door:vrdDoor(),
+function maakBackup(){const data={app:"Logboek Lakstraat",gemaakt:new Date().toISOString(),door:vrdDoor(),
     lakdagen:sorted(),lampen:lampSorted(),registratie:regSorted(),materialen:matSorted(),krastest:krasRows,voorraad:vrdRows,storingen:stSorted(),punten:paSorted(),dagverslagen:vsSorted()};
   const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`Lakstraat back-up ${today()}.json`;document.body.appendChild(a);a.click();a.remove();
   try{localStorage.setItem("backupDatum",today())}catch(e){}if(tab==="start")renderStart()}
