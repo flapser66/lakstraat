@@ -344,8 +344,15 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .st-add{width:110px;height:110px;border:2px dashed var(--accent);border-radius:6px;display:grid;place-items:center;text-align:center;font-size:13px;color:var(--accent);font-weight:600;cursor:pointer;line-height:1.3}
 .st-add:hover{background:var(--accent-soft)}
 .st-add span{font-weight:400;font-size:12px;color:var(--muted)}
-.lightbox{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%;max-height:100%}
-.lightbox img{max-width:min(96vw,1400px);max-height:82vh;object-fit:contain;border-radius:6px;background:#000}
+.modal.lb-open{place-items:center!important;align-items:center!important;justify-items:center!important;padding:16px!important;background:rgba(10,14,20,.88)!important}
+.lightbox{display:grid;place-items:center;width:96vw;height:88vh}
+.lb-foto{position:relative;display:inline-block;max-width:100%;max-height:100%;line-height:0}
+.lb-foto img{display:block;max-width:min(96vw,1400px);max-height:88vh;object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5);animation:popIn .3s ease-out both}
+.lb-vol{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font:inherit;font-size:16px;font-weight:600;line-height:1.2;color:#fff;background:rgba(14,76,146,.92);border:0;border-radius:999px;padding:12px 26px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.lb-vol:hover{background:#0E4C92}
+.lb-x{position:absolute;top:10px;right:10px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.lightbox.vol{position:fixed;inset:0;width:100vw;height:100vh;background:#000;z-index:100}
+.lightbox.vol .lb-foto img{max-width:100vw;max-height:100vh;width:100vw;height:100vh;border-radius:0;box-shadow:none}
 .st-leeg{margin:0;color:var(--muted);padding:8px 2px}
 .st-form{margin:14px 18px 0;border:1px solid var(--accent);border-radius:8px;overflow:hidden;background:var(--panel)}
 .st-form-h{padding:10px 14px;background:var(--accent-soft);font-weight:600}
@@ -549,7 +556,7 @@ input,textarea,select,.inp{transition:border-color .18s,box-shadow .18s,backgrou
 .status.dirty{animation:pulseDot 1.6s ease-in-out infinite}
 .modal{animation:fadeIn .2s ease-out both}
 .modal-box{animation:popIn .32s ease-out both}
-.lightbox img{animation:popIn .3s ease-out both}
+
 .err{animation:slideDown .25s ease-out both}
 .st-thumb{transition:transform .15s}
 .anim-in .list li,.anim-in .st-item,.anim-in .mat-card,.anim-in .section,.anim-in .wals,.anim-in .sheet,.anim-in .paper{animation:fadeUp .55s ease-out both}
@@ -2478,9 +2485,18 @@ function verklein(file){return new Promise((res,rej)=>{const url=URL.createObjec
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);data=c.toDataURL("image/jpeg",q);if(data.length<650000)break;max=Math.round(max*0.8);q=Math.max(0.5,q-0.05)}
     res(data)};
   img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Dit bestand is geen foto."))};img.src=url})}
-function toonFoto(data){const m=$("#modal");
-  m.innerHTML=`<div class="lightbox" role="dialog" aria-modal="true" aria-label="Foto bij storing"><img src="${data}" alt="Foto bij storing"><button type="button" class="btn" id="lbClose">Sluiten</button></div>`;
-  m.hidden=false;const sluit=()=>{m.hidden=true;m.innerHTML=""};$("#lbClose").onclick=sluit;m.onclick=e=>{if(e.target===m||e.target.tagName==="IMG")sluit()};$("#lbClose").focus()}
+function toonFoto(data,titel){const m=$("#modal");
+  m.innerHTML=`<div class="lightbox" role="dialog" aria-modal="true" aria-label="${titel||"Foto"}"><div class="lb-foto"><img src="${data}" alt="${titel||"Foto"}">
+    <button type="button" class="lb-x" id="lbClose" aria-label="Sluiten">✕</button><button type="button" class="lb-vol" id="lbVol">Vergroten</button></div></div>`;
+  m.classList.add("lb-open");m.hidden=false;const lb=m.querySelector(".lightbox"),vb=$("#lbVol");
+  const isVol=()=>document.fullscreenElement===lb||lb.classList.contains("vol");
+  const zet=()=>{vb.textContent=isVol()?"Verkleinen":"Vergroten"};
+  const uit=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});lb.classList.remove("vol");zet()};
+  vb.onclick=()=>{if(isVol())return uit();lb.classList.add("vol");zet();if(lb.requestFullscreen)lb.requestFullscreen().catch(()=>{})};
+  document.onfullscreenchange=()=>{if(!document.fullscreenElement)lb.classList.remove("vol");zet()};
+  const sluit=()=>{uit();m.hidden=true;m.innerHTML="";m.classList.remove("lb-open");document.removeEventListener("keydown",tk)};
+  const tk=e=>{if(e.key==="Escape"&&!document.fullscreenElement){if(lb.classList.contains("vol"))uit();else sluit()}};document.addEventListener("keydown",tk);
+  $("#lbClose").onclick=sluit;m.onclick=e=>{if((e.target===m||e.target===lb)&&!isVol())sluit()};vb.focus()}
 function vulThumbs(root){root.querySelectorAll("[data-foto]").forEach(async b=>{const data=await laadFoto(b.dataset.foto);
   b.innerHTML=data?`<img src="${data}" alt="Foto bij storing">`:'<span class="hint">niet gevonden</span>';if(data)b.onclick=()=>toonFoto(data)})}
 
