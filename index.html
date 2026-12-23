@@ -933,6 +933,9 @@ main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{posi
 @keyframes updKnip{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}.upd-ogen{transform-box:fill-box;transform-origin:center}
 @keyframes updFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.upd-deur,.upd-arm,.upd-ogen{animation:none}}
+.mat-tot-d>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 0;user-select:none}.mat-tot-d>summary::-webkit-details-marker{display:none}
+.mat-tot-d>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(45deg);margin:-4px 4px 0 2px;transition:transform .2s;order:3}
+.mat-tot-d[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.mat-tot-d>summary>span{margin-left:auto}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -990,7 +993,7 @@ html.groot{zoom:1.18}html.groot .stepper button{min-width:56px}
   <header class="top">
     <img class="brand-logo" src="logo-ideaal.png" alt="Houtindustrie Ideaal" width="237" height="107">
     <div class="brand">
-      <div class="eyebrow">Lakstraat</div>
+      <div class="eyebrow">Houtindustrie Ideaal</div>
       <h1>Logboek lakstraat</h1>
       <div class="groet" id="groet"></div>
     </div>
@@ -4131,6 +4134,9 @@ function renderMatList(){
     ${isT&&afsAny?`<div class="mat-tot-h" style="margin-top:10px">Waarvan afschuur deuren</div><dl>${AFS.filter(m=>T.t[m.k]).map(m=>`<dt>${esc(m.naam.replace("Afschuren ","Schuurp. "))}</dt><dd>${fmt(T.t[m.k])}</dd>`).join("")}</dl>`:""}`;
   const pc=isA||isS?[]:perCharge(rows.filter(r=>matSoort(r.soort)==="normaal"));
   if(pc.length)tot.innerHTML+=`<div class="mat-tot-h" style="margin-top:10px">Per charge</div><dl>${pc.map(o=>`<dt>${esc(o.soort)} <span class="chg">${esc(o.charge)}</span></dt><dd>${fmt(o.blik)}</dd>`).join("")}</dl>`;
+  {const kop=tot.querySelector(".mat-tot-h");if(kop){const d=document.createElement("details");d.className="mat-tot-d";try{d.open=localStorage.getItem("matTotOpen")==="1"}catch(e){}
+    const sm=document.createElement("summary");sm.className="mat-tot-h";sm.innerHTML=kop.innerHTML;let n=kop.nextSibling;const rest=[];while(n){rest.push(n);n=n.nextSibling}kop.replaceWith(d);d.appendChild(sm);rest.forEach(x=>d.appendChild(x));
+    d.ontoggle=()=>{try{localStorage.setItem("matTotOpen",d.open?"1":"0")}catch(e){}}}}
   tot.querySelectorAll("[data-msf]").forEach(b=>b.onclick=()=>{matWeergave=b.dataset.msf;renderMatList()});tot.querySelectorAll("[data-mlf]").forEach(b=>b.onclick=()=>{matLakFilter=b.dataset.mlf;renderMatList()});
   $("#matCount").textContent=String(rows.length);telTotalen(tot);
   let h="";
