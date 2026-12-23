@@ -537,9 +537,6 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 header.top{position:relative;overflow:hidden}
 @keyframes glint{0%{transform:translateX(-150%) skewX(-20deg)}30%,100%{transform:translateX(550%) skewX(-20deg)}}
 header.top::after{content:"";position:absolute;top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15) 30%,rgba(255,255,255,.75) 50%,rgba(255,255,255,.15) 70%,transparent);transform:translateX(-150%) skewX(-20deg);animation:glint 6s 1s ease-in-out infinite!important;z-index:1;pointer-events:none}
-.brand-logo{animation:slideLeft .6s ease-out both}
-.brand{animation:slideLeft .6s .12s ease-out both}
-.wrap>*{animation:fadeUp .6s ease-out backwards}
 .wrap>*:nth-child(2){animation-delay:.06s}.wrap>*:nth-child(3){animation-delay:.12s}.wrap>*:nth-child(4){animation-delay:.18s}
 .btn,.tabs button,.linkbtn,.list li button,.stepper button,.st-kop{transition:background-color .18s,color .18s,border-color .18s,box-shadow .18s,transform .12s}
 .btn:active:not(:disabled),.tabs button:active,.stepper button:active,.st-thumb:active{transform:scale(.95)}
@@ -951,6 +948,9 @@ main.sheet>.sheet-head,div.sheet:not(.vrd-sheet):not(.kr-sheet)>.sheet-head{posi
 #groetV img{max-width:min(86vw,420px);max-height:82vh;width:auto;height:auto;filter:drop-shadow(0 18px 40px rgba(0,0,0,.35));animation:popIn .45s cubic-bezier(.2,1.4,.4,1) both}
 #groetV.weg{opacity:0;transition:opacity .35s}
 @media (prefers-reduced-motion:reduce){#groetV,#groetV img{animation:none}}
+.start-laden{display:flex;flex-direction:column;gap:12px;padding-top:6px}.start-laden .sl-kop{height:22px;width:160px;border-radius:8px}.start-laden .sl-rij{display:grid;grid-template-columns:1fr 1fr;gap:8px}.start-laden .sl-rij i{display:block;height:64px;border-radius:14px}.start-laden .sl-blok{height:120px;border-radius:16px}
+.start-laden .sl-kop,.start-laden .sl-rij i,.start-laden .sl-blok{background:linear-gradient(90deg,var(--sunk) 0%,color-mix(in srgb,var(--sunk) 60%,var(--panel)) 50%,var(--sunk) 100%);background-size:200% 100%;animation:slLaad 1.2s linear infinite}
+@keyframes slLaad{from{background-position:100% 0}to{background-position:-100% 0}}
 .vrd-cats{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.vrd-cats::-webkit-scrollbar{display:none}.vrd-cats button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}.vrd-cats button span{opacity:.6;font-weight:500;margin-left:2px}.vrd-cats button[aria-selected="true"]{background:#0E4C92;border-color:#0E4C92;color:#fff}.vrd-cats button[aria-selected="true"] span{opacity:.85}.vrd-cats button.uit{opacity:.45}
 .vrd-weerg button{border:0;background:transparent;color:var(--fg);padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer}.vrd-weerg button[aria-pressed="true"]{background:#0E4C92;color:#fff}
 .vrd-lijst.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -1744,7 +1744,10 @@ let grafLak=null,grafWals=null,grafVeld="stand";
 const dashOpen=()=>{try{return localStorage.getItem("dashMeer")==="1"}catch(e){return false}};
 let _rsT=0,_rsTimer=null;
 function renderStart(){const nu=Date.now();if(nu-_rsT<200){clearTimeout(_rsTimer);_rsTimer=setTimeout(()=>{_rsT=Date.now();renderStartNu()},200);return}_rsT=nu;renderStartNu()}
-function renderStartNu(){
+const _t0=Date.now();
+function startKlaar(){return (typeof dagenLoaded==="undefined"||dagenLoaded)&&stLoaded&&paLoaded&&vrdLoaded}
+function renderStartNu(){if(!startKlaar()&&Date.now()-_t0<2500){const el=$("#startView");if(el&&!el.querySelector(".start-laden"))el.innerHTML=`<div class="start-laden" aria-busy="true"><div class="sl-kop"></div><div class="sl-rij"><i></i><i></i><i></i><i></i></div><div class="sl-blok"></div></div>`;clearTimeout(_rsTimer);_rsTimer=setTimeout(()=>renderStart(),300);return}
+  if(window._startEerst!==1){window._startEerst=1;const el=$("#startView");if(el){el.classList.add("anim-in");setTimeout(()=>el.classList.remove("anim-in"),900)}}
   const el=$("#startView");if(!el)return;const t=today(),mk=t.slice(0,7),gw=Math.max(300,Math.min(1080,(el.clientWidth||document.body.clientWidth)-40));
   const vandaag=dagen.filter(d=>d.datum===t).sort((a,b)=>dagTijd(a)-dagTijd(b));
   const heeft=(rows)=>rows.some(r=>r.datum===t);
@@ -4504,7 +4507,7 @@ if("serviceWorker" in navigator){
     if(!el){el=document.createElement("div");el.id="trekVer";el.innerHTML='<img src="logo-embleem.png" alt="">';document.body.appendChild(el)}
     const f=Math.min(1,dy/110);el.style.opacity=f;el.style.transform=`translate(-50%,${Math.min(dy,110)*.6}px) rotate(${dy*3}deg)`;el.classList.toggle("klaar",f>=1)},{passive:true});
   document.addEventListener("touchend",e=>{const p=e.changedTouches[0],dx=p.clientX-x0,dy=p.clientY-y0,dt=Date.now()-t0;
-    if(el){const go=el.classList.contains("klaar");if(go&&!tabDirty(tab)){el.classList.add("draait");setTimeout(()=>location.reload(),450)}else{el.remove();el=null}if(go&&tabDirty(tab))toast("Eerst opslaan, dan verversen");trek=false;return}
+    if(el){const go=el.classList.contains("klaar");if(go&&!tabDirty(tab)){el.classList.add("draait");const k=el;el=null;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update())}catch(e){}setTimeout(()=>{try{setTab(tab)}catch(e){}k.remove();toast("Bijgewerkt")},600)}else{el.remove();el=null}if(go&&tabDirty(tab))toast("Eerst opslaan, dan verversen");trek=false;return}
     trek=false;if(!ok||innerWidth>=1100||dt>600||Math.abs(dx)<90||Math.abs(dy)>Math.abs(dx)*.6)return;
     const vlg=[...document.querySelectorAll("#tabs [data-tab]")].map(b=>b.dataset.tab),i=vlg.indexOf(tab),n=vlg[i+(dx<0?1:-1)];if(n)setTab(n)},{passive:true})})();
 // terugknop van telefoon/tablet: eerst pop-up sluiten, anders vorige tab
